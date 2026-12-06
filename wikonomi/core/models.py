@@ -1298,27 +1298,35 @@ class BusinessInventoryItem(models.Model):
 def _normalize_uploaded_image_orientation(instance, field_name):
     """Normalize image orientation based on EXIF so rendered images are upright."""
     image_field = getattr(instance, field_name, None)
-    if not image_field:
+    # Already stored images must not be downloaded and re-encoded on edits.
+    if not image_field or image_field._committed:
         return
 
     try:
         image_field.open('rb')
-        image = Image.open(image_field)
-        normalized = ImageOps.exif_transpose(image)
-
-        if normalized.mode not in ('RGB', 'L'):
-            normalized = normalized.convert('RGB')
-
-        buffer = BytesIO()
-        normalized.save(buffer, format='JPEG', quality=75, optimize=True)
-        buffer.seek(0)
+        with Image.open(image_field) as image:
+            # JPEG decoder can downsample before allocating the full raster.
+            image.draft('RGB', (1000, 1000))
+            # Resize before EXIF transpose to avoid a full-size second raster.
+            image.thumbnail((1000, 1000), Image.Resampling.LANCZOS)
+            with ImageOps.exif_transpose(image) as normalized:
+                with BytesIO() as buffer:
+                    if normalized.mode not in ('RGB', 'L'):
+                        with normalized.convert('RGB') as converted:
+                            converted.save(buffer, format='JPEG', quality=75)
+                    else:
+                        normalized.save(buffer, format='JPEG', quality=75)
+                    data = buffer.getvalue()
 
         original_name = getattr(image_field, 'name', 'image.jpg') or 'image.jpg'
-        normalized_name = original_name.rsplit('.', 1)[0] + '.jpg'
-        getattr(instance, field_name).save(normalized_name, ContentFile(buffer.read()), save=False)
+        normalized_name = Path(original_name).stem + '.jpg'
+        getattr(instance, field_name).save(normalized_name, ContentFile(data), save=False)
     except Exception:
-        # Keep original image if processing fails for any reason.
-        return
+        import logging
+        logging.getLogger(__name__).exception('Price image normalization failed')
+        # Preserve the original fallback, but do not leave its cursor at EOF.
+        image_field.seek(0)
+
 
 @receiver(pre_save, sender=PriceReport)
 def populate_h3_index(sender, instance, **kwargs):
