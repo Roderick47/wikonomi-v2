@@ -103,6 +103,18 @@ def _rating_summary(ratings_manager):
         'rating_count': summary['rating_count'],
     }
 
+def _validate_price_image_dimensions(photo):
+    """Bound decoded raster size, not just compressed upload bytes."""
+    image = getattr(photo, 'image', None)
+    if image is None:
+        raise forms.ValidationError('Could not read the photo dimensions.')
+    width, height = image.size
+    if width < 1 or height < 1 or width * height > 16_000_000:
+        raise forms.ValidationError(
+            'Photos must be 16 megapixels or smaller. Please resize the photo or use a lower camera resolution.'
+        )
+
+
 class PriceReportForm(forms.ModelForm):
     category = forms.ModelChoiceField(
         queryset=PriceCategory.objects.all(),
@@ -128,6 +140,12 @@ class PriceReportForm(forms.ModelForm):
             'notes': forms.Textarea(attrs={'class': 'block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm', 'rows': 3}),
             'image': forms.FileInput(attrs={'class': 'hidden', 'accept': 'image/jpeg,image/png,image/webp', 'data-max-file-size': str(10 * 1024 * 1024), 'data-allowed-types': 'image/jpeg,image/png,image/webp', 'data-validation-anchor': '#image-drop-zone', 'data-validation-label': 'Image'}),
         }
+
+    def clean_image(self):
+        photo = self.cleaned_data.get('image')
+        if photo and hasattr(photo, 'image'):
+            _validate_price_image_dimensions(photo)
+        return photo
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -251,8 +269,9 @@ class PriceReportCreateView(CreateView):
                 return False
             try:
                 image_field.clean(photo)
-            except forms.ValidationError:
-                form.add_error(None, 'One of the photos could not be read as an image.')
+                _validate_price_image_dimensions(photo)
+            except forms.ValidationError as exc:
+                form.add_error(None, exc.messages[0])
                 return False
             if getattr(getattr(photo, 'image', None), 'format', None) not in allowed_formats:
                 form.add_error(None, 'Photos must be JPEG, PNG, or WebP images.')
