@@ -646,7 +646,7 @@ async function loadMapBusinesses() {
                 popup.appendChild(name);
                 const link = document.createElement('a');
                 link.className = 'block text-brand-purple text-sm font-semibold';
-                if (/^\\/business\\/\\d+\\/$/.test(business.url)) link.href = business.url;
+                if (business.url === '/business/' + business.id + '/') link.href = business.url;
                 link.textContent = 'View business details →';
                 popup.appendChild(link);
                 marker.bindPopup(popup);
