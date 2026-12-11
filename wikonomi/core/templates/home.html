@@ -438,10 +438,11 @@
             <div id="map-shell">
                 <div class="bg-white rounded-xl border border-slate-200 shadow-sm h-full flex flex-col overflow-hidden">
                     <div class="wk-map-header">
-                        <div><h2 class="text-sm font-bold text-gray-900">Explore price locations</h2>
+                        <div><h2 id="map-heading" class="text-sm font-bold text-gray-900">Explore price locations</h2>
                         <p id="map-status" class="wk-map-status" role="status">Loading reported prices…</p></div>
                         <div class="flex flex-wrap gap-2">
                         <button type="button" class="wk-home-shortcut" onclick="fitAllPrices()">Show all locations</button>
+                        <button type="button" id="map-business-filter" class="wk-home-shortcut" aria-pressed="false" onclick="setBusinessMapMode(!businessMapMode)">Businesses</button>
                         {% if requested_sort == 'nearest' %}
                         <button type="button" class="wk-home-shortcut" onclick="centerMapOnMyLocation()">Center on me</button>
                         {% else %}
@@ -452,7 +453,8 @@
                     <div class="flex-1 min-h-0">
                         <div id="map" class="rounded-b-xl"></div>
                     </div>
-                    <div class="wk-map-help">{% if requested_sort == 'nearest' %}The list searches within {{ nearby_radius_km }} km; the map shows all recorded locations in {{ market.name }}. {% endif %}Tap a cluster to explore prices. Tap a report to see the shop and reported date. <a href="{% url 'product_list' %}" class="text-brand-blueDark font-semibold">Compare products →</a></div>
+                    <div id="map-price-help" class="wk-map-help">{% if requested_sort == 'nearest' %}The list searches within {{ nearby_radius_km }} km; the map shows all recorded locations in {{ market.name }}. {% endif %}Tap a cluster to explore prices. Tap a report to see the shop and reported date. <a href="{% url 'product_list' %}" class="text-brand-blueDark font-semibold">Compare products →</a></div>
+                    <div id="map-business-help" class="wk-map-help" hidden>Tap a business to open its details. Showing one mapped location per business.</div>
                 </div>
             </div>
         </section>
@@ -499,6 +501,12 @@ let mapClusterGroup = null;
 let mapInitialized = false;
 let mapVisibleDesktop = true;
 let mapPriceMarkers = new Map();
+let businessMapMode = false;
+let businessMapGroup = null;
+let businessMapLoaded = false;
+let businessMapLoading = false;
+let businessMapStatus = "";
+let priceMapStatus = "Loading reported prices…";
 let pendingMapReportId = null;
 let nearbyUserLocation = null;
 
@@ -579,8 +587,84 @@ function shortPriceLabel(priceStr) {
 }
 
 function fitAllPrices() {
-    if (mapInstance && mapClusterGroup && mapClusterGroup.getBounds().isValid()) {
-        mapInstance.fitBounds(mapClusterGroup.getBounds(), {padding: [40, 40], maxZoom: 14});
+    const group = businessMapMode ? businessMapGroup : mapClusterGroup;
+    if (mapInstance && group && group.getBounds().isValid()) {
+        mapInstance.fitBounds(group.getBounds(), {padding: [40, 40], maxZoom: 14});
+    }
+}
+
+function updateMapStatus() {
+    document.getElementById('map-status').textContent = businessMapMode ? businessMapStatus : priceMapStatus;
+}
+
+function setBusinessMapMode(enabled) {
+    businessMapMode = enabled;
+    const button = document.getElementById('map-business-filter');
+    button.setAttribute('aria-pressed', String(enabled));
+    button.style.backgroundColor = enabled ? '#4B2798' : '';
+    button.style.color = enabled ? '#fff' : '';
+    document.getElementById('map-heading').textContent = enabled ? 'Explore business locations' : 'Explore price locations';
+    document.getElementById('map-price-help').hidden = enabled;
+    document.getElementById('map-business-help').hidden = !enabled;
+    if (!mapInstance || !businessMapGroup) return;
+    mapInstance.closePopup();
+    if (enabled) {
+        mapInstance.removeLayer(mapClusterGroup);
+        mapInstance.addLayer(businessMapGroup);
+        loadMapBusinesses();
+    } else {
+        mapInstance.removeLayer(businessMapGroup);
+        mapInstance.addLayer(mapClusterGroup);
+    }
+    updateMapStatus();
+}
+
+async function loadMapBusinesses() {
+    if (businessMapLoaded || businessMapLoading) return;
+    businessMapLoading = true;
+    businessMapStatus = 'Loading businesses…';
+    updateMapStatus();
+    const group = businessMapGroup;
+    group.clearLayers();
+    let cursor = null;
+    let count = 0;
+    try {
+        do {
+            const params = new URLSearchParams({mode: 'businesses'});
+            if (cursor) params.set('cursor', cursor);
+            const response = await fetch('/api/map-prices/?' + params);
+            if (!response.ok) throw new Error('Business map request failed');
+            const data = await response.json();
+            if (group !== businessMapGroup) return;
+            const markers = data.items.map(business => {
+                const marker = L.marker([business.lat, business.lng], {
+                    icon: createPriceMarkerIcon('Business', 'cheap', business.name),
+                });
+                const popup = document.createElement('div');
+                const name = document.createElement('strong');
+                name.textContent = business.name;
+                popup.appendChild(name);
+                const link = document.createElement('a');
+                link.className = 'block text-brand-purple text-sm font-semibold';
+                if (business.url === '/business/' + business.id + '/') link.href = business.url;
+                link.textContent = 'View business details →';
+                popup.appendChild(link);
+                marker.bindPopup(popup);
+                return marker;
+            });
+            group.addLayers(markers);
+            count += markers.length;
+            cursor = data.next_cursor;
+            businessMapStatus = count ? count + ' mapped businesses' + (cursor ? ' · Loading more…' : '') : 'No mapped businesses in this country.';
+            updateMapStatus();
+        } while (cursor);
+        businessMapLoaded = true;
+    } catch (error) {
+        businessMapStatus = 'Businesses could not fully load. Toggle off and on to retry.';
+        updateMapStatus();
+        console.error('Business map load failed:', error);
+    } finally {
+        if (group === businessMapGroup) businessMapLoading = false;
     }
 }
 
@@ -602,6 +686,7 @@ function focusPriceOnMap(event, button) {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
 
     pendingMapReportId = id;
+    if (businessMapMode) setBusinessMapMode(false);
     setMapVisible(true);
     ensureMapReady(() => {
         if (!mapInstance) return;
@@ -661,6 +746,12 @@ function initPriceMap() {
             spiderLegPolylineOptions: { weight: 1.5, color: '#94a3b8', opacity: 0.7 },
         });
 
+        businessMapGroup = L.markerClusterGroup({
+            chunkedLoading: false, maxClusterRadius: 55, showCoverageOnHover: false,
+            iconCreateFunction: cluster => L.divIcon({className: "wk-map-cluster", iconSize: [76, 42], html: `<strong>${cluster.getChildCount()}</strong> businesses`}),
+        });
+        businessMapLoaded = false;
+        businessMapLoading = false;
         const bounds = [];
         if (hasUserLocation) {
             const uLat = Number(userLat);
@@ -690,7 +781,7 @@ function initPriceMap() {
         let loaded = 0;
         let fitted = false;
         mapInstance.addLayer(mapClusterGroup);
-        const status = document.getElementById('map-status');
+        if (businessMapMode) setBusinessMapMode(true);
         async function loadAllMapPrices() {
             let cursor = null;
             try {
@@ -751,7 +842,7 @@ function initPriceMap() {
                     if (!fitted && bounds.length) {
                         // A user who opted into location should first see their area,
                         // not be zoomed out across PNG by the first batch of pins.
-                        if (!hasUserLocation) {
+                        if (!hasUserLocation && !businessMapMode) {
                             mapInstance.fitBounds(bounds, {padding: [40, 40], maxZoom: 14});
                         }
                         // Nearby mode has already centered on the user's pin.
@@ -759,14 +850,16 @@ function initPriceMap() {
                         fitted = true;
                     }
                     cursor = data.next_cursor;
-                    status.textContent = loaded
+                    priceMapStatus = loaded
                         ? `${loaded} mapped price reports${cursor ? ' · Loading more…' : ''}${nearbyWithLocation ? locationFallback ? ' · No local reports yet; centered on your pin' : ' · Centered on your pin' : hasUserLocation ? ' · Location shown on map' : ''}`
                         : nearbyWithLocation ? 'No mapped prices here yet · Centered on your pin' : 'No mapped prices for this search. Try another product or browse the list.';
+                    updateMapStatus();
                     // Yield between batches so map gestures remain responsive.
                     if (cursor) await new Promise(resolve => setTimeout(resolve, 50));
                 } while (cursor);
             } catch (error) {
-                status.textContent = `${loaded} reports loaded. More prices could not load; reload to retry.`;
+                priceMapStatus = `${loaded} reports loaded. More prices could not load; reload to retry.`;
+                updateMapStatus();
                 console.error('Map load failed:', error);
             }
         }

@@ -721,6 +721,9 @@ def _market_price(report):
 # Country-sensitive API responses must not share a URL-only cache key.
 def api_map_prices(request):
     """Stateless JSON endpoint specifically for the map frontend."""
+    if request.GET.get('mode') == 'businesses':
+        return _map_businesses(request)
+
     latest_prices, sort, user_lat, user_lng = _get_prices_queryset(request, for_map=True)
     # Keyset pagination: a batch size is not a total limit. Include older reports.
     latest_prices = latest_prices.filter(latitude__range=(-90, 90), longitude__range=(-180, 180))
@@ -759,6 +762,42 @@ def api_map_prices(request):
         })
         
     return JsonResponse({'items': items_data, 'next_cursor': latest_prices[-1].pk if has_more else None, 'stale_days': STALE_PRICE_DAYS})
+
+
+def _map_businesses(request):
+    """One valid, market-local location per business, including shops without prices."""
+    from .models import BusinessBranch
+    from django.db.models.functions import Coalesce
+    code = request_country_code(request)
+    branches = BusinessBranch.objects.filter(
+        canonical_business_id=OuterRef('pk'), country_code=code, is_active=True,
+        latitude__range=(-90, 90), longitude__range=(-180, 180),
+    ).order_by('-is_main_branch', 'created_at', 'pk')
+    prices = PriceReport.objects.filter(
+        business_id=OuterRef('pk'), country_code=code,
+        latitude__range=(-90, 90), longitude__range=(-180, 180),
+    ).order_by('observed_at', 'pk')
+    businesses = Business.objects.annotate(
+        map_lat=Coalesce(Subquery(branches.values('latitude')[:1]), Subquery(prices.values('latitude')[:1])),
+        map_lng=Coalesce(Subquery(branches.values('longitude')[:1]), Subquery(prices.values('longitude')[:1])),
+    ).filter(map_lat__isnull=False, map_lng__isnull=False).order_by('-pk')
+    cursor = request.GET.get('cursor')
+    if cursor:
+        try:
+            cursor = int(cursor)
+            if not 0 < cursor <= 9223372036854775807:
+                raise ValueError
+        except (ValueError, TypeError):
+            return JsonResponse({'error': 'Invalid cursor'}, status=400)
+        businesses = businesses.filter(pk__lt=cursor)
+    batch = list(businesses.values('pk', 'name', 'map_lat', 'map_lng')[:501])
+    rows = batch[:500]
+    return JsonResponse({
+        'items': [{'id': b['pk'], 'name': b['name'], 'lat': b['map_lat'],
+                   'lng': b['map_lng'], 'url': reverse('business_detail', args=[b['pk']])}
+                  for b in rows],
+        'next_cursor': rows[-1]['pk'] if len(batch) > 500 else None,
+    })
 
 def load_more_prices(request):
     page = request.GET.get('page', 1)
