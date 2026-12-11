@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.core.cache import cache
 from django.utils import timezone
 from django.contrib.auth.models import User
-from .models import PriceReport, Product
+from .models import PriceReport, Product, Business, BusinessBranch
 
 
 class MapHistoryTests(TestCase):
@@ -50,3 +50,32 @@ class MapHistoryTests(TestCase):
         PriceReport.objects.filter(pk=self.old.pk).update(updated_at=timezone.now())
         self.old.refresh_from_db()
         self.assertFalse(self.old.is_stale)
+
+
+class BusinessMapTests(TestCase):
+    def test_businesses_include_branch_only_and_price_fallback(self):
+        store = Business.objects.create(name='Branch shop', slug='branch-shop')
+        BusinessBranch.objects.create(canonical_business=store, name='Main', slug='main',
+                                      latitude=-9.4, longitude=147.2, is_main_branch=True)
+        BusinessBranch.objects.create(canonical_business=store, name='Second', slug='second',
+                                      latitude=-9.5, longitude=147.3)
+        foreign = Business.objects.create(name='Foreign shop', slug='foreign-shop', country_code='AU')
+        BusinessBranch.objects.create(canonical_business=foreign, name='Main', slug='main',
+                                      latitude=-33.8, longitude=151.2, country_code='AU')
+        fallback = Business.objects.create(name='Price shop', slug='price-shop')
+        product = Product.objects.create(name='Business Map Rice', slug='business-map-rice')
+        user = User.objects.create_user(username='business-map-reader')
+        PriceReport.objects.create(business=fallback, product=product, user=user,
+                                   price=Decimal('5'), currency='PGK', observed_at=timezone.now(),
+                                   latitude=-9.44, longitude=147.18)
+        Business.objects.create(name='Unmapped shop', slug='unmapped-shop')
+        response = self.client.get('/api/map-prices/', {'mode': 'businesses'})
+        self.assertEqual(response.status_code, 200)
+        rows = {row['id']: row for row in response.json()['items']}
+        self.assertEqual(set(rows), {store.pk, fallback.pk})
+        self.assertEqual(rows[store.pk]['lat'], -9.4)
+        self.assertEqual(rows[store.pk]['url'], f'/business/{store.pk}/')
+        self.assertEqual(rows[fallback.pk]['lng'], 147.18)
+        self.assertEqual(self.client.get('/api/map-prices/', {'mode': 'businesses', 'cursor': 'bad'}).status_code, 400)
+        self.assertEqual(len(self.client.get('/api/map-prices/').json()['items']), 1)
+        self.assertContains(self.client.get('/'), 'id="map-business-filter"')
