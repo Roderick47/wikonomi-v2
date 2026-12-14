@@ -40,6 +40,17 @@
     #map-shell { height: clamp(320px, 52svh, 560px); }
     #map { height: 100%; min-height: 0; }
     #feed-column { min-width: 0; scroll-margin-top: 9rem; }
+    #map-shell [hidden] {display:none!important}
+    #map-atm-filter[aria-pressed=true], .atm-card button {background:#4b2798;color:white}
+    #atm-nearest:disabled {opacity:.55}
+    .atm-pin b {display:block;border-radius:9px;color:white;text-align:center;font:700 12px/24px system-ui;border:2px solid white;box-shadow:0 2px 6px #0004}
+    .atm-card {font:13px/1.4 system-ui;color:#334155;display:grid;gap:6px}
+    .atm-card strong {color:#172554;font-size:16px}
+    .atm-card div[role=status] {white-space:pre-line;padding:6px;background:#f1f5f9;border-radius:6px}
+    .atm-card a {font-weight:bold;display:block}
+    .atm-card label {display:flex;justify-content:space-between;align-items:center;margin:4px 0}
+    .atm-card select {font:inherit;border:1px solid #cbd5e1;border-radius:6px;width:134px;padding:4px}
+    .atm-card button {padding:8px;border-radius:8px;font-weight:bold;width:100%}
     .wk-map-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 1rem; }
     .wk-map-status { font-size: .75rem; color: #64748b; }
     .wk-map-help { padding: .6rem 1rem; font-size: .75rem; color: #64748b; border-top: 1px solid #e2e8f0; }
@@ -443,18 +454,25 @@
                         <div class="flex flex-wrap gap-2">
                         <button type="button" class="wk-home-shortcut" onclick="fitAllPrices()">Show all locations</button>
                         <button type="button" id="map-business-filter" class="wk-home-shortcut" aria-pressed="false" onclick="setBusinessMapMode(!businessMapMode)">Businesses</button>
+                        {% if market.code == 'PG' %}
+                        <button type="button" class="wk-home-shortcut" id="map-atm-filter" aria-pressed="false" onclick="atmMode ? setBusinessMapMode(false) : showATMs()">ATMs</button>
+                        <button type="button" class="wk-home-shortcut" id="atm-nearest" hidden>Nearest ATM</button>
+                        {% endif %}
+                        <span id="price-near-control">
                         {% if requested_sort == 'nearest' %}
                         <button type="button" class="wk-home-shortcut" onclick="centerMapOnMyLocation()">Center on me</button>
                         {% else %}
                         <button type="button" class="wk-home-shortcut" onclick="handleSortChange('nearest')">Near me</button>
                         {% endif %}
+                        </span>
                         </div>
                     </div>
                     <div class="flex-1 min-h-0">
                         <div id="map" class="rounded-b-xl"></div>
                     </div>
                     <div id="map-price-help" class="wk-map-help">{% if requested_sort == 'nearest' %}The list searches within {{ nearby_radius_km }} km; the map shows all recorded locations in {{ market.name }}. {% endif %}Tap a cluster to explore prices. Tap a report to see the shop and reported date. <a href="{% url 'product_list' %}" class="text-brand-blueDark font-semibold">Compare products →</a></div>
-                    <div id="map-business-help" class="wk-map-help" hidden>Tap a business to open its details. Showing one mapped location per business.</div>
+                    <div id="map-business-help" class="wk-map-help" hidden>Tap a business to open its details. Branches appear separately.</div>
+                    <div id="atm-help" class="wk-map-help" hidden>Tap a pin for directions and reports. Community updates expire after 1 hour. Availability is not guaranteed. <a href="{% static 'core/png_atms.json' %}" class="underline">OSM data (ODbL)</a></div>
                 </div>
             </div>
         </section>
@@ -586,18 +604,20 @@ function shortPriceLabel(priceStr) {
     return priceStr;
 }
 
+{% include 'includes/atm_map.js' %}
 function fitAllPrices() {
-    const group = businessMapMode ? businessMapGroup : mapClusterGroup;
+    const group = atmMode ? atmGroup : businessMapMode ? businessMapGroup : mapClusterGroup;
     if (mapInstance && group && group.getBounds().isValid()) {
         mapInstance.fitBounds(group.getBounds(), {padding: [40, 40], maxZoom: 14});
     }
 }
 
 function updateMapStatus() {
-    document.getElementById('map-status').textContent = businessMapMode ? businessMapStatus : priceMapStatus;
+    document.getElementById('map-status').textContent = atmMode ? atmStatus : businessMapMode ? businessMapStatus : priceMapStatus;
 }
 
 function setBusinessMapMode(enabled) {
+    leaveATM();
     businessMapMode = enabled;
     const button = document.getElementById('map-business-filter');
     button.setAttribute('aria-pressed', String(enabled));
@@ -686,7 +706,7 @@ function focusPriceOnMap(event, button) {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
 
     pendingMapReportId = id;
-    if (businessMapMode) setBusinessMapMode(false);
+    if (businessMapMode || atmMode) setBusinessMapMode(false);
     setMapVisible(true);
     ensureMapReady(() => {
         if (!mapInstance) return;
@@ -781,7 +801,8 @@ function initPriceMap() {
         let loaded = 0;
         let fitted = false;
         mapInstance.addLayer(mapClusterGroup);
-        if (businessMapMode) setBusinessMapMode(true);
+        if (atmButton && (atmMode || new URLSearchParams(location.search).get('map') === 'atms')) showATMs();
+        else if (businessMapMode) setBusinessMapMode(true);
         async function loadAllMapPrices() {
             let cursor = null;
             try {
@@ -842,7 +863,7 @@ function initPriceMap() {
                     if (!fitted && bounds.length) {
                         // A user who opted into location should first see their area,
                         // not be zoomed out across PNG by the first batch of pins.
-                        if (!hasUserLocation && !businessMapMode) {
+                        if (!hasUserLocation && !businessMapMode && !atmMode) {
                             mapInstance.fitBounds(bounds, {padding: [40, 40], maxZoom: 14});
                         }
                         // Nearby mode has already centered on the user's pin.

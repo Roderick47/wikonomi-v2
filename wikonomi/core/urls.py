@@ -1,8 +1,10 @@
 from django.urls import path
 from . import bulk_views, share_views, views, product_views, value_views
 from .markets import choose_market
+from . import atm_views
 
 urlpatterns = [
+    path('api/atms/', atm_views.atms, name='atm_map'),
     path('', views.home, name='home'),
     path('country/select/', choose_market, name='choose_market'),
     path('products/', product_views.product_list, name='product_list'),
