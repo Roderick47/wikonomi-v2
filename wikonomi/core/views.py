@@ -777,7 +777,7 @@ def _map_businesses(request):
         business_id=OuterRef('pk'), country_code=code,
         latitude__range=(-90, 90), longitude__range=(-180, 180),
     ).order_by('observed_at', 'pk')
-    businesses = Business.objects.annotate(
+    businesses = Business.objects.filter(country_code=code).annotate(
         map_lat=Coalesce(Subquery(branches.values('latitude')[:1]), Subquery(prices.values('latitude')[:1])),
         map_lng=Coalesce(Subquery(branches.values('longitude')[:1]), Subquery(prices.values('longitude')[:1])),
     ).filter(map_lat__isnull=False, map_lng__isnull=False).order_by('-pk')
@@ -792,6 +792,20 @@ def _map_businesses(request):
         businesses = businesses.filter(pk__lt=cursor)
     batch = list(businesses.values('pk', 'name', 'map_lat', 'map_lng')[:501])
     rows = batch[:500]
+    if request.GET.get('branches') == 'all':
+        # Page by business so a chain is never split across cursors.
+        points = {}
+        for branch in BusinessBranch.objects.filter(
+            canonical_business_id__in=[b['pk'] for b in rows],
+            country_code=code, is_active=True,
+            latitude__range=(-90, 90), longitude__range=(-180, 180),
+        ).order_by('pk').values_list('canonical_business_id', 'latitude', 'longitude'):
+            points.setdefault(branch[0], []).append(branch[1:])
+        rows = [
+            dict(b, map_lat=lat, map_lng=lng)
+            for b in rows
+            for lat, lng in points.get(b['pk'], [(b['map_lat'], b['map_lng'])])
+        ]
     return JsonResponse({
         'items': [{'id': b['pk'], 'name': b['name'], 'lat': b['map_lat'],
                    'lng': b['map_lng'], 'url': reverse('business_detail', args=[b['pk']])}
