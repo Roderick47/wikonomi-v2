@@ -472,7 +472,7 @@
                     </div>
                     <div id="map-price-help" class="wk-map-help">{% if requested_sort == 'nearest' %}The list searches within {{ nearby_radius_km }} km; the map shows all recorded locations in {{ market.name }}. {% endif %}Tap a cluster to explore prices. Tap a report to see the shop and reported date. <a href="{% url 'product_list' %}" class="text-brand-blueDark font-semibold">Compare products →</a></div>
                     <div id="map-business-help" class="wk-map-help" hidden>Tap a business to open its details. Branches appear separately.</div>
-                    <div id="atm-help" class="wk-map-help" hidden>Tap a pin for directions and reports. Community updates expire after 1 hour. Availability is not guaranteed. <a href="{% static 'core/png_atms.json' %}" class="underline">OSM data (ODbL)</a></div>
+                    <div id="atm-help" class="wk-map-help" hidden>Tap a pin for directions and reports. Community updates expire after 1 hour. Availability is not guaranteed. <a href="{% url 'osm_export' %}" class="underline">OSM data (ODbL)</a></div>
                 </div>
             </div>
         </section>
@@ -749,7 +749,7 @@ function initPriceMap() {
         mapInstance = L.map('map', { scrollWheelZoom: false }).setView([centerLat, centerLng], zoomLevel);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="{% static "core/png_osm_20261210.json" %}">PNG locations (ODbL)</a>'
+            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="{% url "osm_export" %}">PNG locations (ODbL)</a>'
         }).addTo(mapInstance);
 
         mapPriceMarkers = new Map();

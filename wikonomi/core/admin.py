@@ -154,3 +154,5 @@ class BulkImportImageAdmin(admin.ModelAdmin):
     list_filter = ('status', 'match_method', 'is_primary')
     search_fields = ('original_filename', 'content_hash', 'session__business__name')
     readonly_fields = ('uploaded_at', 'imported_at', 'content_hash')
+
+from . import osm_admin  # noqa: F401, E402

@@ -1587,3 +1587,36 @@ class ATMStatus(models.Model):
     service = models.CharField(max_length=12)
     cash = models.CharField(max_length=12)
     reported_at = models.DateTimeField(auto_now=True)
+
+
+class OSMPlace(models.Model):
+    key = models.CharField(max_length=32, primary_key=True)
+    kind = models.CharField(max_length=12)
+    name = models.CharField(max_length=255, blank=True)
+    published = models.JSONField(default=dict, blank=True)
+    proposed = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=16, db_index=True, choices=[
+        ('live','Published'), ('review','Needs review'), ('ignored','Dismissed')])
+    reason = models.CharField(max_length=255, blank=True)
+    branch = models.ForeignKey(BusinessBranch, null=True, blank=True, on_delete=models.SET_NULL)
+    changed = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.key} {self.name}'
+
+
+class OSMSync(models.Model):
+    task = models.CharField(max_length=16, choices=[
+        ('single','Import one OSM object'), ('atm','Daily ATMs'),
+        ('business','Weekly businesses'), ('full','Monthly PNG reconciliation'),
+        ('initial','December 2026 backfill')])
+    reference = models.CharField(max_length=120, blank=True,
+        help_text='For one object enter n123, w123, r123 or an openstreetmap.org object link.')
+    status = models.CharField(max_length=16, default='queued')
+    created = models.DateTimeField(auto_now_add=True)
+    started = models.DateTimeField(null=True)
+    finished = models.DateTimeField(null=True)
+    result = models.TextField(blank=True)
+
+    def __str__(self):
+        return f'{self.task} {self.status} #{self.pk}'
