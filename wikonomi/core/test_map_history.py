@@ -76,6 +76,13 @@ class BusinessMapTests(TestCase):
         self.assertEqual(rows[store.pk]['lat'], -9.4)
         self.assertEqual(rows[store.pk]['url'], f'/business/{store.pk}/')
         self.assertEqual(rows[fallback.pk]['lng'], 147.18)
+        expanded = self.client.get('/api/map-prices/', {
+            'mode': 'businesses', 'branches': 'all',
+        }).json()['items']
+        self.assertCountEqual(
+            [(p['id'], p['lat'], p['lng']) for p in expanded],
+            [(store.pk, -9.4, 147.2), (store.pk, -9.5, 147.3), (fallback.pk, -9.44, 147.18)],
+        )
         self.assertEqual(self.client.get('/api/map-prices/', {'mode': 'businesses', 'cursor': 'bad'}).status_code, 400)
         self.assertEqual(len(self.client.get('/api/map-prices/').json()['items']), 1)
         self.assertContains(self.client.get('/'), 'id="map-business-filter"')
