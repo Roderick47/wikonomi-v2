@@ -60,3 +60,22 @@ class SyncTests(TestCase):
         reconcile(list(overpass('all',ref)),'single')
         self.assertEqual(OSMPlace.objects.get().status,'review')
         self.assertFalse(Business.objects.exists())
+
+    @patch(__package__ + '.osm_source.requests.post')
+    def test_mirror_failure(self,post):
+        import requests
+        from unittest.mock import Mock
+        response = Mock()
+        response.json.return_value={'elements':[{'type':'node','id':123,'lat':-6.0,'lon':147.0,
+            'tags':{'amenity':'atm','operator':'BSP'}}]}
+        post.side_effect=[requests.Timeout(),response]
+        rows=list(overpass('atm'))
+        self.assertEqual(rows[0]['bank'],'BSP')
+        self.assertNotEqual(post.call_args_list[0].args[0],post.call_args_list[1].args[0])
+
+    @patch(__package__ + '.osm_source.requests.get')
+    def test_direct_lookup(self,get):
+        from .osm_source import single_object
+        response = get.return_value.__enter__.return_value
+        response.iter_content.return_value=[b'{"elements":[{"type":"node","id":123,"lat":-6,"lon":147,"tags":{"amenity":"atm"}}]}']
+        self.assertEqual(single_object('n123')[0]['ref'],'n123')
