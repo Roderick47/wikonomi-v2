@@ -10,11 +10,16 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from .markets import request_country_code
-from .models import ATMStatus
+from .models import ATMStatus, OSMPlace
+from .osm_sync import site
 
 SITES = json.loads((Path(__file__).parent / 'static/core/png_atms.json').read_text(
     encoding='utf-8'))['locations']
-SITE_IDS = {site['id'] for site in SITES}
+
+
+def current_sites():
+    rows = OSMPlace.objects.filter(kind='atm').values_list('published',flat=True)
+    return [site(p) for p in rows if p] or SITES
 
 
 def observation(record):
@@ -36,17 +41,19 @@ def observation(record):
 def atms(request):
     if request_country_code(request) != 'PG':
         return JsonResponse({'locations': []}, status=404)
+    locations = current_sites()
+    ids = {s['id'] for s in locations}
     if request.method == 'GET':
-        reports = ATMStatus.objects.in_bulk(SITE_IDS)
+        reports = ATMStatus.objects.in_bulk(ids)
         return JsonResponse({'locations': [
-            dict(site, report=observation(reports.get(site['id']))) for site in SITES
+            dict(site, report=observation(reports.get(site['id']))) for site in locations
         ]})
     if not request.user.is_authenticated or not request.user.is_active:
         return JsonResponse({'error': 'Sign in to report.'}, status=403)
     ref = request.POST.get('id')
     service = request.POST.get('service')
     cash = request.POST.get('cash')
-    if (ref not in SITE_IDS or service not in ('working', 'offline', 'unknown')
+    if (ref not in ids or service not in ('working', 'offline', 'unknown')
             or cash not in ('available', 'empty', 'unknown')
             or (service == 'unknown' and cash == 'unknown')
             or (service == 'offline' and cash != 'unknown')):
@@ -56,3 +63,12 @@ def atms(request):
     report, _ = ATMStatus.objects.update_or_create(
         osm_id=ref, defaults={'service': service, 'cash': cash})
     return JsonResponse({'report': observation(report)})
+
+
+
+@require_http_methods(['GET'])
+def osm_export(request):
+    return JsonResponse({
+        'credit':'© OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright',
+        'locations':[p for p in OSMPlace.objects.values_list('published',flat=True) if p],
+    })

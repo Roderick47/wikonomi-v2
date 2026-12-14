@@ -4,6 +4,7 @@ from .markets import choose_market
 from . import atm_views
 
 urlpatterns = [
+    path('api/osm-locations/', atm_views.osm_export, name='osm_export'),
     path('api/atms/', atm_views.atms, name='atm_map'),
     path('', views.home, name='home'),
     path('country/select/', choose_market, name='choose_market'),
