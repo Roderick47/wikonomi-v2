@@ -1579,3 +1579,11 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"Comment by {self.user.username}"
+
+
+class ATMStatus(models.Model):
+    """Latest anonymous public observation per mapped ATM site."""
+    osm_id = models.CharField(primary_key=True, max_length=32)
+    service = models.CharField(max_length=12)
+    cash = models.CharField(max_length=12)
+    reported_at = models.DateTimeField(auto_now=True)

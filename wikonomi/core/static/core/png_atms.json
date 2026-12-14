@@ -1,0 +1,535 @@
+{
+  "credit": "© OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright · PNG 2026-12-10",
+  "locations": [
+    {
+      "id": "n2064246384",
+      "lat": -5.430842,
+      "lng": 154.671903,
+      "bank": "BSP",
+      "host": true,
+      "label": "BSP Buka",
+      "sources": [
+        "n2064246384"
+      ]
+    },
+    {
+      "id": "n2540135767",
+      "lat": -10.306761,
+      "lng": 150.446734,
+      "bank": "BSP",
+      "host": true,
+      "label": "BSP",
+      "sources": [
+        "n2540135767"
+      ]
+    },
+    {
+      "id": "n3377795193",
+      "lat": -6.072771,
+      "lng": 145.395258,
+      "bank": "Unknown",
+      "host": false,
+      "label": "Bird of Paradise",
+      "sources": [
+        "n3377795193"
+      ]
+    },
+    {
+      "id": "n3490486147",
+      "lat": -5.85732,
+      "lng": 144.230914,
+      "bank": "Kina Bank",
+      "host": true,
+      "label": "Kina Bank",
+      "sources": [
+        "n3490486147"
+      ]
+    },
+    {
+      "id": "n4286853792",
+      "lat": -5.22414,
+      "lng": 145.792616,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n4286853792"
+      ]
+    },
+    {
+      "id": "n4286854193",
+      "lat": -5.209315,
+      "lng": 145.804133,
+      "bank": "Kina Bank",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n4286854193"
+      ]
+    },
+    {
+      "id": "n4286876990",
+      "lat": -5.209714,
+      "lng": 145.804564,
+      "bank": "Westpac",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n4286876990"
+      ]
+    },
+    {
+      "id": "n4286881489",
+      "lat": -5.224306,
+      "lng": 145.792599,
+      "bank": "ANZ",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n4286881489"
+      ]
+    },
+    {
+      "id": "n4599129691",
+      "lat": -9.452761,
+      "lng": 147.193879,
+      "bank": "Unknown",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n4599129691"
+      ]
+    },
+    {
+      "id": "n5987807577",
+      "lat": -2.873449,
+      "lng": 151.269025,
+      "bank": "BSP",
+      "host": true,
+      "label": "Poliamba BSP Bank",
+      "sources": [
+        "n5987807577"
+      ]
+    },
+    {
+      "id": "n5992071056",
+      "lat": -2.575023,
+      "lng": 150.792957,
+      "bank": "BSP",
+      "host": true,
+      "label": "Kavieng BSP Bank",
+      "sources": [
+        "n5992071056"
+      ]
+    },
+    {
+      "id": "n5992071077",
+      "lat": -2.574909,
+      "lng": 150.794948,
+      "bank": "Westpac",
+      "host": true,
+      "label": "Westpac",
+      "sources": [
+        "n5992071077"
+      ]
+    },
+    {
+      "id": "n7045269363",
+      "lat": -9.43762,
+      "lng": 147.210647,
+      "bank": "ANZ",
+      "host": false,
+      "label": "ANZ",
+      "sources": [
+        "n7045269363"
+      ]
+    },
+    {
+      "id": "n7045275177",
+      "lat": -9.437911,
+      "lng": 147.210696,
+      "bank": "BSP",
+      "host": false,
+      "label": "BSP",
+      "sources": [
+        "n7045275177"
+      ]
+    },
+    {
+      "id": "n7419751082",
+      "lat": -6.733553,
+      "lng": 147.001572,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n7419751082"
+      ]
+    },
+    {
+      "id": "n8236371785",
+      "lat": -6.139568,
+      "lng": 143.658084,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n8236371785"
+      ]
+    },
+    {
+      "id": "n8256228958",
+      "lat": -5.46466,
+      "lng": 143.150473,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n8256228958",
+        "w945365372"
+      ]
+    },
+    {
+      "id": "n8727070152",
+      "lat": -5.859203,
+      "lng": 144.228203,
+      "bank": "Unknown",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n8727070152"
+      ]
+    },
+    {
+      "id": "n8727094676",
+      "lat": -5.85746,
+      "lng": 144.230949,
+      "bank": "Unknown",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n8727094676"
+      ]
+    },
+    {
+      "id": "n8727111750",
+      "lat": -5.857218,
+      "lng": 144.231191,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n8727111750"
+      ]
+    },
+    {
+      "id": "n8852325981",
+      "lat": -9.453203,
+      "lng": 147.18818,
+      "bank": "BSP",
+      "host": false,
+      "label": "Waigani Drive",
+      "sources": [
+        "n8852325981",
+        "w956512485"
+      ]
+    },
+    {
+      "id": "n8900310586",
+      "lat": -9.479654,
+      "lng": 147.149337,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n8900310586"
+      ]
+    },
+    {
+      "id": "n9155129868",
+      "lat": -9.408952,
+      "lng": 147.170471,
+      "bank": "Unknown",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n9155129868"
+      ]
+    },
+    {
+      "id": "n9215131745",
+      "lat": -5.864223,
+      "lng": 144.229636,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n9215131745"
+      ]
+    },
+    {
+      "id": "n9215131746",
+      "lat": -5.864204,
+      "lng": 144.229612,
+      "bank": "Kina Bank",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n9215131746"
+      ]
+    },
+    {
+      "id": "n9944331980",
+      "lat": -6.140175,
+      "lng": 143.658255,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n9944331980"
+      ]
+    },
+    {
+      "id": "n11290148148",
+      "lat": -3.554501,
+      "lng": 143.627976,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n11290148148"
+      ]
+    },
+    {
+      "id": "n11568571071",
+      "lat": -5.430962,
+      "lng": 154.671873,
+      "bank": "Unknown",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n11568571071"
+      ]
+    },
+    {
+      "id": "n11568571072",
+      "lat": -5.431469,
+      "lng": 154.670147,
+      "bank": "BSP",
+      "host": false,
+      "label": "BSP",
+      "sources": [
+        "n11568571072"
+      ]
+    },
+    {
+      "id": "n12718130195",
+      "lat": -6.730088,
+      "lng": 147.001259,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n12718130195"
+      ]
+    },
+    {
+      "id": "n12718134733",
+      "lat": -6.728701,
+      "lng": 147.001669,
+      "bank": "Westpac",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n12718134733"
+      ]
+    },
+    {
+      "id": "n12726149463",
+      "lat": -6.673117,
+      "lng": 146.993481,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n12726149463"
+      ]
+    },
+    {
+      "id": "n12786267937",
+      "lat": -5.209514,
+      "lng": 145.804059,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n12786267937"
+      ]
+    },
+    {
+      "id": "n12802018395",
+      "lat": -6.074491,
+      "lng": 145.395105,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n12802018395"
+      ]
+    },
+    {
+      "id": "n12803932581",
+      "lat": -5.880299,
+      "lng": 144.679028,
+      "bank": "BSP",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n12803932581"
+      ]
+    },
+    {
+      "id": "n12823179536",
+      "lat": -9.451,
+      "lng": 147.18983,
+      "bank": "Westpac",
+      "host": false,
+      "label": "",
+      "sources": [
+        "n12823179536"
+      ]
+    },
+    {
+      "id": "w288394653",
+      "lat": -7.961162,
+      "lng": 145.773981,
+      "bank": "BSP",
+      "host": true,
+      "label": "BSP Kerema",
+      "sources": [
+        "w288394653"
+      ]
+    },
+    {
+      "id": "w301182988",
+      "lat": -9.46524,
+      "lng": 147.155262,
+      "bank": "Kina Bank",
+      "host": true,
+      "label": "Harbour City",
+      "sources": [
+        "w301182988"
+      ]
+    },
+    {
+      "id": "w727974385",
+      "lat": -5.271204,
+      "lng": 141.223983,
+      "bank": "BSP",
+      "host": true,
+      "label": "BSP Tabubil",
+      "sources": [
+        "w727974385"
+      ]
+    },
+    {
+      "id": "w727974387",
+      "lat": -5.270777,
+      "lng": 141.223975,
+      "bank": "Westpac",
+      "host": true,
+      "label": "Westpac Tabubil",
+      "sources": [
+        "w727974387"
+      ]
+    },
+    {
+      "id": "w914510312",
+      "lat": -5.491185,
+      "lng": 143.720472,
+      "bank": "BSP",
+      "host": true,
+      "label": "Bank South Pacific(BSP)",
+      "sources": [
+        "w914510312"
+      ]
+    },
+    {
+      "id": "w956974494",
+      "lat": -9.447007,
+      "lng": 147.183249,
+      "bank": "BSP",
+      "host": true,
+      "label": "BSP Gordons",
+      "sources": [
+        "w956974494"
+      ]
+    },
+    {
+      "id": "w957255198",
+      "lat": -9.452728,
+      "lng": 147.194476,
+      "bank": "BSP",
+      "host": true,
+      "label": "Bank South Pacific",
+      "sources": [
+        "w957255198"
+      ]
+    },
+    {
+      "id": "w973216668",
+      "lat": -9.444377,
+      "lng": 147.182124,
+      "bank": "Kina Bank",
+      "host": true,
+      "label": "Kina Bank",
+      "sources": [
+        "w973216668"
+      ]
+    },
+    {
+      "id": "w1247473934",
+      "lat": -3.55355,
+      "lng": 143.6259,
+      "bank": "BSP",
+      "host": true,
+      "label": "BSP Bank Wewak",
+      "sources": [
+        "w1247473934"
+      ]
+    },
+    {
+      "id": "w1318457086",
+      "lat": -2.683711,
+      "lng": 141.300833,
+      "bank": "BSP",
+      "host": true,
+      "label": "Bank South Pacific (BSP)",
+      "sources": [
+        "w1318457086"
+      ]
+    },
+    {
+      "id": "w1370686389",
+      "lat": -9.068802,
+      "lng": 143.210182,
+      "bank": "BSP",
+      "host": true,
+      "label": "BSP Daru",
+      "sources": [
+        "w1370686389"
+      ]
+    },
+    {
+      "id": "w1380650207",
+      "lat": -7.201609,
+      "lng": 146.643354,
+      "bank": "BSP",
+      "host": true,
+      "label": "BSP Bulolo",
+      "sources": [
+        "w1380650207"
+      ]
+    }
+  ]
+}
