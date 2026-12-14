@@ -14,6 +14,10 @@ def key(name):
 def seed(apps, schema_editor):
     business = apps.get_model('core', 'Business').objects.using(schema_editor.connection.alias)
     branch = apps.get_model('core', 'BusinessBranch').objects.using(schema_editor.connection.alias)
+    # This is a one-time backfill for the populated Wikonomi directory.
+    # Leave new installations and empty test databases clean.
+    if not business.filter(country_code='PG').exists():
+        return
     rows = json.loads((Path(__file__).parent.parent / 'static/core/png_osm_20261210.json').read_text(encoding='utf8'))
     if len(rows) != 2708 or len({r[0] for r in rows}) != len(rows):
         raise ValueError('Invalid PNG snapshot')
