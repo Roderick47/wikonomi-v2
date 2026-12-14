@@ -1,0 +1,1 @@
+PNG business locations © OpenStreetMap contributors, 10 December 2026 extract. The accompanying location dataset is available under ODbL 1.0 (https://www.openstreetmap.org/copyright). Fields are OSM object (n=node, w=way, r=relation), name, latitude, longitude, category and address. Area coordinates are representative interior points. Listings are unverified.\n

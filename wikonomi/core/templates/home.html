@@ -630,7 +630,7 @@ async function loadMapBusinesses() {
     let count = 0;
     try {
         do {
-            const params = new URLSearchParams({mode: 'businesses'});
+            const params = new URLSearchParams({mode: 'businesses', branches: 'all'});
             if (cursor) params.set('cursor', cursor);
             const response = await fetch('/api/map-prices/?' + params);
             if (!response.ok) throw new Error('Business map request failed');
@@ -655,7 +655,7 @@ async function loadMapBusinesses() {
             group.addLayers(markers);
             count += markers.length;
             cursor = data.next_cursor;
-            businessMapStatus = count ? count + ' mapped businesses' + (cursor ? ' · Loading more…' : '') : 'No mapped businesses in this country.';
+            businessMapStatus = count ? count + ' business locations' + (cursor ? ' · Loading more…' : '') : 'No mapped businesses in this country.';
             updateMapStatus();
         } while (cursor);
         businessMapLoaded = true;
@@ -729,7 +729,7 @@ function initPriceMap() {
         mapInstance = L.map('map', { scrollWheelZoom: false }).setView([centerLat, centerLng], zoomLevel);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '© OpenStreetMap'
+            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="{% static "core/png_osm_20261210.json" %}">PNG locations (ODbL)</a>'
         }).addTo(mapInstance);
 
         mapPriceMarkers = new Map();
