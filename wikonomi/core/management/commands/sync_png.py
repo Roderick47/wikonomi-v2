@@ -4,6 +4,9 @@ import logging
 import os
 import re
 import time
+
+import requests
+
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand
@@ -11,7 +14,7 @@ from django.db import connections, connection, transaction
 from django.utils import timezone
 
 from ...models import OSMSync
-from ...osm_source import download, overpass
+from ...osm_source import download, overpass, single_object
 from ...osm_sync import DATA, reconcile
 
 log = logging.getLogger(__name__)
@@ -42,7 +45,7 @@ def claim():
             if previous:
                 if previous.status=='success' and (not days or previous.finished>now-timedelta(days=days)):
                     continue
-                if previous.status=='failed' and previous.finished>now-timedelta(hours=6):
+                if previous.status=='failed' and previous.finished>now-timedelta(hours=6) and (previous.result.startswith('Sync failed:') or previous.result=='Worker interrupted'):
                     continue
             job = jobs.create(task=task)
             break
@@ -54,6 +57,7 @@ def claim():
 
 def execute(job):
     mode = job.task
+    source = {'initial':'snapshot','full':'Geofabrik'}.get(mode,'Overpass')
     try:
         if mode=='initial':
             rows = json.loads((DATA/'png_backfill.json').read_text())['locations']
@@ -62,9 +66,30 @@ def execute(job):
             if sum(p['kind']=='business' for p in rows)<2400 or sum(p['kind']=='atm' for p in rows)<35:
                 raise ValueError('PNG extract incomplete. No changes applied')
         elif mode=='single':
-            rows = list(overpass('all',parse_ref(job.reference)))
+            ref = parse_ref(job.reference)
+            try:
+                rows = list(overpass('all',ref))
+            except (requests.RequestException,ValueError):
+                source = 'OSM API'
+                rows = single_object(ref)
         else:
-            rows = list(overpass(mode))
+            try:
+                rows = list(overpass(mode))
+                if len(rows)<(35 if mode=='atm' else 1800):
+                    raise ValueError('Overpass result below safety threshold')
+            except (requests.RequestException, ValueError) as exc:
+                log.warning('Overpass unavailable for %s: %s',mode,str(exc)[:160])
+                recent = OSMSync.objects.filter(task='full',status='success',
+                    finished__gt=timezone.now()-timedelta(hours=2)).first()
+                if recent:
+                    job.status,job.finished='success',timezone.now()
+                    job.result = f'Overpass unavailable. Covered by recent Geofabrik reconciliation #{recent.pk}'
+                    job.save()
+                    return
+                source = 'Geofabrik fallback'
+                rows = [p for p in download() if p['kind']==mode]
+                if len(rows)<(35 if mode=='atm' else 1800):
+                    raise ValueError('PNG fallback result below safety threshold')
         if not rows:
             raise ValueError('No matching PNG places')
         with transaction.atomic():
@@ -72,13 +97,13 @@ def execute(job):
             if current.status!='running':
                 return
             result = reconcile(rows,mode)
-            job.result = json.dumps(dict(result,scanned=len(rows)))
+            job.result = json.dumps(dict(result,scanned=len(rows),source=source))
             job.status,job.finished='success',timezone.now()
             job.save()
         print('PNG OSM',mode,job.result,flush=True)
     except Exception as exc:
         OSMSync.objects.filter(pk=job.pk,status='running').update(
-            status='failed',finished=timezone.now(),result=str(exc)[:500])
+            status='failed',finished=timezone.now(),result='Sync failed: '+str(exc)[:480])
         log.exception('PNG OSM job %s failed',job.pk)
 
 

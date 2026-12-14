@@ -7,6 +7,7 @@ import requests
 
 PBF = 'https://download.geofabrik.de/australia-oceania/papua-new-guinea-latest.osm.pbf'
 API = 'https://overpass-api.de/api/interpreter'
+MIRROR = 'https://overpass.private.coffee/api/interpreter'
 HEADERS = {'User-Agent': 'WikonomiPNG/1.0 (+https://www.wikonomi.com/)'}
 TYPES = {'n': 'node', 'w': 'way', 'r': 'relation'}
 GROUPS = {
@@ -92,8 +93,9 @@ def read_pbf(path):
         features[ref] = rows
     missing = {w for ids in members.values() for w in ids if w not in ways}
     if missing:
-        for obj in osm.FileProcessor(path,osm.osm.WAY) :
-            if obj.id not in missing: continue
+        for obj in osm.FileProcessor(path,osm.osm.WAY):
+            if obj.id not in missing:
+                continue
             ways[obj.id] = [n.ref for n in obj.nodes]
     ids = {n for nodes in ways.values() for n in nodes}
     coords = {n.id:(n.location.lat,n.location.lon) for n in
@@ -121,12 +123,21 @@ def overpass(mode, ref=None):
             selectors += [f'["{k}"~"^({"|".join(v.split())})(;|$)",i]' for k,v in GROUPS.items()]
             selectors += ['["name"~"limited|ltd|shop|store|supermarket|pharmacy|hardware|hotel|mart|trading|wholesale|bakery|motors|restaurant",i]']
         query = 'area["ISO3166-1"="PG"]["admin_level"="2"]->.png;(' + ''.join(
-            'nwr'+s+'(area.png);' for s in selectors) + ');'
-    r = requests.post(API,headers=HEADERS,data={'data':'[out:json][timeout:90];'+query+'out tags center;'},timeout=(12,110))
-    r.raise_for_status()
-    payload = r.json()
-    if payload.get('remark') or not payload.get('elements'):
-        raise ValueError('Incomplete or empty Overpass result')
+            'nwr'+s+'(-12,140.8,0,156.1)(area.png);' for s in selectors) + ');'
+    # Keep slow public endpoints out of the request path. Bound each attempt.
+    params = {'data':'[out:json][timeout:45];'+query+'out tags center;'}
+    for url in (MIRROR, API):
+        try:
+            r = requests.post(url,headers=HEADERS,data=params,timeout=(8,55))
+            r.raise_for_status()
+            payload = r.json()
+            if payload.get('remark') or not payload.get('elements'):
+                raise ValueError(str(payload.get('remark') or 'Empty Overpass result')[:180])
+            break
+        except (requests.RequestException,ValueError):
+            print('PNG OSM endpoint unavailable',url,flush=True)
+            if url == API:
+                raise
     for obj in payload['elements']:
         coord = obj.get('center',obj)
         if 'lat' not in coord:
@@ -145,4 +156,29 @@ def download():
                     if f.tell() > 200_000_000:
                         raise ValueError('Unexpected PNG file size')
                     f.write(chunk)
+        print('PNG OSM downloaded',path.stat().st_size,'bytes. Reading features',flush=True)
         return list(read_pbf(path))
+
+
+def single_object(ref):
+    """Read one public OSM feature on demand when both Overpass endpoints fail."""
+    if not re.fullmatch(r'[nwr][1-9][0-9]{0,17}',ref):
+        raise ValueError('Invalid OSM reference')
+    kind, number = TYPES[ref[0]], int(ref[1:])
+    suffix = '.json' if kind=='node' else '/full.json'
+    url = f'https://api.openstreetmap.org/api/0.6/{kind}/{number}{suffix}'
+    with requests.get(url,headers=HEADERS,timeout=(8,25),stream=True) as response:
+        response.raise_for_status()
+        raw = bytearray()
+        for part in response.iter_content(65536):
+            raw.extend(part)
+            if len(raw)>4000000:
+                raise ValueError('Location too large. Use a smaller OSM object')
+    import json
+    elements = json.loads(raw)['elements']
+    target = next(e for e in elements if e['type']==kind and e['id']==number)
+    nodes = [e for e in elements if e['type']=='node']
+    if not nodes:
+        raise ValueError('No coordinates for this feature')
+    lat,lng = [(max(n[k] for n in nodes)+min(n[k] for n in nodes))/2 for k in ('lat','lon')]
+    return list(classify(ref,lat,lng,target.get('tags',{}),single=True))
