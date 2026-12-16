@@ -34,7 +34,7 @@ export function Install() {
 
 type Feed={unread:number;key:string;items:{id:number;message:string;date:string;read:boolean;earn:boolean}[]}
 async function alerts(action?:string, fields:Record<string,string>={}) {
-  const response=await fetch('api/alerts/',action?{method:'POST',headers:{'X-CSRFToken':config.csrf},body:new URLSearchParams({action,...fields})}:{})
+  const response=await fetch(action?'api/alerts/':'api/alerts/?summary=1',action?{method:'POST',headers:{'X-CSRFToken':config.csrf},body:new URLSearchParams({action,...fields})}:{})
   if(!response.ok) throw Error('Unable to update notifications.')
   return await response.json() as Feed
 }
@@ -42,12 +42,18 @@ export function AlertBell() {
   const [count,set]=useState(0)
   useEffect(()=>{
     if(!config.signedIn) return
-    const refresh=()=>{if(!document.hidden && navigator.onLine) alerts().then(feed=>set(feed.unread)).catch(()=>set(0))}
+    let last = 0
+    const refresh=()=>{
+      if(document.hidden || !navigator.onLine || Date.now()-last<15000) return
+      last=Date.now()
+      alerts().then(feed=>set(feed.unread)).catch(()=>{})
+    }
+    const read=(event:Event)=>set((event as CustomEvent<number>).detail)
     refresh()
     const timer=setInterval(refresh,120000)
-    window.addEventListener('wk-read',refresh)
+    window.addEventListener('wk-read',read)
     window.addEventListener('focus',refresh)
-    return ()=>{clearInterval(timer);window.removeEventListener('wk-read',refresh);window.removeEventListener('focus',refresh)}
+    return ()=>{clearInterval(timer);window.removeEventListener('wk-read',read);window.removeEventListener('focus',refresh)}
   },[])
   return config.signedIn ? <a href="#/notifications" aria-label={'Notifications, '+count+' unread'} className="relative ml-auto p-2 text-brand">
     <Bell size={24}/>{count>0 && <span className="absolute right-0 top-0 rounded-full bg-brand px-1 text-xs text-white">{count>99?'99+':count}</span>}
@@ -60,8 +66,9 @@ export function Inbox() {
   const [enabled,enable]=useState(false)
   async function update(action:string,fields:Record<string,string>={}) {
     try {
-      set(await alerts(action,fields))
-      window.dispatchEvent(new Event('wk-read'))
+      const feed=await alerts(action,fields)
+      set(feed)
+      window.dispatchEvent(new CustomEvent('wk-read',{detail:feed.unread}))
       warn('')
     } catch {warn('Cannot load updates. Check your connection and sign-in.')}
   }

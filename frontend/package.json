@@ -7,7 +7,7 @@
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "build:django": "npm run check && vite build --mode django"
+    "build:django": "npm run check && vite build --mode django && node prepare-assets.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

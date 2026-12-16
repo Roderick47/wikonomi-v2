@@ -1,3 +1,5 @@
+from django.conf import settings
+from . import rollout
 from django.urls import path
 from . import bulk_views, share_views, views, product_views, value_views
 from .markets import choose_market
@@ -6,7 +8,7 @@ from . import atm_views
 urlpatterns = [
     path('api/osm-locations/', atm_views.osm_export, name='osm_export'),
     path('api/atms/', atm_views.atms, name='atm_map'),
-    path('', views.home, name='home'),
+    path('', rollout.home if settings.WIKONOMI_V3_ENABLED else views.home, name='home'),
     path('country/select/', choose_market, name='choose_market'),
     path('products/', product_views.product_list, name='product_list'),
     path('businesses/', product_views.business_list, name='business_list'),

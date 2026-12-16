@@ -80,6 +80,14 @@ def discover(request):
     code = request.market_country_code
     query, serialize = (prices, price_item) if mode == "prices" else (businesses, business_item)
     rows = query(code, term).order_by("-pk")
+    if mode == "prices":
+        rows = rows.only(
+            "product__name", "business__name", "business_branch__name", "business_branch__country_code",
+            "business_branch__is_active", "price", "currency", "latitude", "longitude",
+            "country_code", "updated_at", "observed_at",
+        )
+    else:
+        rows = rows.only("name")
     if cursor is not None:
         rows = rows.filter(pk__lt=cursor)
     batch = list(rows[:PAGE_SIZE + 1])

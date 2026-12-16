@@ -52,6 +52,8 @@ def alerts(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Sign in to see notifications."}, status=403)
     rows = Notification.objects.filter(user=request.user, muted=False)
+    if request.method == "GET" and request.GET.get("summary") == "1":
+        return JsonResponse({"unread": rows.filter(is_read=False).count()})
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "refresh":

@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-# Install dependencies
 pip install -r requirements.txt
-
-# Generate the default social preview image before collecting static files
 python wikonomi/manage.py generate_default_og_image
-
-if [[ "${WIKONOMI_V3:-0}" == "1" ]]; then
-    (cd frontend && npm ci --no-audit --no-fund && npm run build:django) || exit 1
+# A successful build makes /v3/ available as a preview. The classic homepage
+# remains the default. WIKONOMI_V3=0 skips the preview and all Node work.
+if [[ "${WIKONOMI_V3:-1}" == "1" ]]; then
+    (cd frontend && npm ci --no-audit --no-fund && npm run build:django)
 fi
-
-# Collect static files for production
 python wikonomi/manage.py collectstatic --noinput
-
-# Run migrations
-python wikonomi/manage.py migrate --noinput
+if [[ "${WIKONOMI_V3:-1}" == "1" ]]; then
+    python wikonomi/manage.py check_v3_assets
+fi
