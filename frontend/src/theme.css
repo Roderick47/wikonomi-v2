@@ -27,3 +27,8 @@
   .control { @apply min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-base; }
   .card { @apply rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter { animation: enter 160ms ease-out; }
+  @keyframes enter { from { opacity: .4; transform: translateY(5px); } }
+}

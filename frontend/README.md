@@ -15,3 +15,9 @@ The current site uses Django templates, a Tailwind CDN runtime and Leaflet in co
 5. Add Earn, open learning and referral tools independent of stewardship. Keep payouts disabled until eligibility and attribution are validated.
 6. Add install support and recoverable drafts with explicit sync state. Keep private data out of shared caches.
 7. Verify search visibility, data cost, accessibility and feature parity before retiring old code.
+
+## Phase 2 • Opt-in Django shell
+
+The original Vite dev entry is the sample comparison page only. To exercise the real shell, run `npm ci && npm run build:django` in frontend, then start Django with `WIKONOMI_V3=1 python wikonomi/manage.py runserver` from the repository root. Visit /v3/ or follow the classic footer link. Use the same flag during build and runtime. build.sh runs the separate Vite entry before collectstatic only when enabled. Ensure Node 24 and npm are available on that build host. Leave the flag unset to keep classic only. Restart without the flag to roll back.
+
+The shell uses hash navigation and Django's session. Existing Django pages handle results, authentication, profile, notifications and submissions. No sample data is bundled into this entry. The Earn practice question is local and grants no credit. Test all five tabs, back and reload, the guest and signed-in profile, Escape on the lesson, search and Classic site. Run `python wikonomi/manage.py test core.test_v3` with the project's normal test environment.
