@@ -22,7 +22,7 @@ def shell(request):
                             content_type="text/plain")
 
     routes = ("home", "product_list", "business_list", "add_price", "add_business",
-              "login", "profile", "my_prices", "notifications", "v3_shell")
+              "login", "profile", "my_prices", "notifications", "v3_shell", "v3_discover")
     return HttpResponse(render_to_string("v3_shell.html", {
         "script": "v3/" + script,
         "styles": ["v3/" + style for style in styles],

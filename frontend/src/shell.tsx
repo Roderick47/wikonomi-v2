@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
-import { House, Compass, Plus, GraduationCap, UserRound, ArrowRight, Store, Search,
-  Bell, Tag, Package, BookOpen, X, MapPin, type LucideIcon } from 'lucide-react'
+import { House, Compass, Plus, GraduationCap, UserRound, ArrowRight, Store,
+  Bell, Tag, BookOpen, X, MapPin, type LucideIcon } from 'lucide-react'
 import '@fontsource-variable/space-grotesk'
 import './theme.css'
+import { Discovery, ProductSearch } from './Discovery'
 
 type Destination = 'home' | 'product_list' | 'business_list' | 'add_price' | 'add_business' |
-  'login' | 'profile' | 'my_prices' | 'notifications' | 'v3_shell'
+  'login' | 'profile' | 'my_prices' | 'notifications' | 'v3_shell' | 'v3_discover'
 const { urls, signedIn, market }: {
   urls: Record<Destination, string>; signedIn: boolean; market: string
 } = JSON.parse(document.getElementById('wk-config')!.textContent!)
@@ -22,13 +23,6 @@ function Action({ icon: Icon, label, href }: { icon: LucideIcon; label: string; 
   </a>
 }
 
-function ProductSearch() {
-  return <form action={urls.product_list} role="search" className="flex rounded-2xl bg-white p-1.5 text-ink ring-1 ring-slate-200">
-    <input type="search" name="q" className="min-w-0 flex-1 rounded-xl px-3" aria-label="Search products" placeholder="Search products" required />
-    <button className="rounded-xl bg-brand p-3 text-white" aria-label="Search"><Search size={20} /></button>
-  </form>
-}
-
 function Home() {
   return <>
     <section className="rounded-3xl bg-brand p-6 text-white sm:p-9">
@@ -37,18 +31,9 @@ function Home() {
       <ProductSearch />
     </section>
     <h2 className="mt-3 text-xl font-bold">Quick links</h2>
-    <Action href={urls.business_list} label="Find a business" icon={Store} />
+    <Action href="#/explore?mode=businesses" label="Find a business" icon={Store} />
     <Action href="#/post" label="Share a price" icon={Tag} />
     <Action href="#/earn" label="Practise marketing" icon={GraduationCap} />
-  </>
-}
-
-function Explore() {
-  return <>
-    <h1 className="text-3xl font-bold">Explore</h1>
-    <ProductSearch />
-    <Action href={urls.product_list} label="Browse products" icon={Package} />
-    <Action href={urls.business_list} label="Browse businesses" icon={Store} />
   </>
 }
 
@@ -113,7 +98,7 @@ function Shell() {
       <div key={pathname} className="page-enter grid grid-cols-1 gap-4">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/explore" element={<Explore />} />
+          <Route path="/explore" element={<Discovery endpoint={urls.v3_discover} />} />
           <Route path="/post" element={<Post />} />
           <Route path="/earn" element={<Earn />} />
           <Route path="/profile" element={<Profile />} />
@@ -121,7 +106,7 @@ function Shell() {
         </Routes>
       </div>
     </main>
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="fixed z-10 inset-x-0 bottom-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-2xl grid-cols-5 py-2">
         {tabs.map(([path, label, Icon]) => <NavLink key={path} to={path} end
           className="flex flex-col items-center gap-1 rounded-xl py-1 text-xs font-bold text-muted aria-[current=page]:bg-lilac aria-[current=page]:text-brand">
