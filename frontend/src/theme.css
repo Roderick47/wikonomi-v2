@@ -1,0 +1,29 @@
+@import "tailwindcss" source("./");
+
+@theme {
+  --font-sans: "Space Grotesk Variable", system-ui, sans-serif;
+  --color-brand: #4b2798;
+  --color-lilac: #f2ecfc;
+  --color-ink: #162235;
+  --color-muted: #516174;
+  --color-canvas: #f7f9fc;
+  --color-positive: #17683f;
+  --color-mint: #eaf9ee;
+}
+
+@layer base {
+  body { @apply bg-canvas text-ink; }
+  button, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid #075b85; outline-offset: 3px; }
+}
+
+@layer components {
+  .wordmark {
+    background: linear-gradient(105deg, #17683f, #075b85 46%, #4b2798 85%);
+    background-clip: text;
+    color: transparent;
+    letter-spacing: -.045em;
+  }
+  .control { @apply min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-base; }
+  .card { @apply rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm; }
+}
