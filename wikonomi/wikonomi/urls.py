@@ -14,6 +14,8 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+import os
+
 from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
@@ -50,6 +52,10 @@ urlpatterns = [
     path('mcp/oauth/', include('mcp_server.urls')),
     path('cabs/', RedirectView.as_view(pattern_name='transport_index:index', permanent=True)),
 ]
+
+if os.environ.get("WIKONOMI_V3") == "1":
+    from core.v3 import shell
+    urlpatterns.insert(0, path("v3/", shell, name="v3_shell"))
 
 # Serve local media files during development only.
 # R2-backed media is served by the configured remote media URL/domain instead.

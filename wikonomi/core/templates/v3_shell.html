@@ -1,0 +1,21 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Wikonomi</title>
+  {% for css in styles %}<link rel="stylesheet" href="{% static css %}">{% endfor %}
+</head>
+<body>
+  <div id="root">
+    <main class="mx-auto max-w-xl p-6">
+      <a href="{% url 'home' %}">Return to classic Wikonomi</a>
+      <div aria-hidden="true" class="mt-6 h-48 rounded-3xl bg-lilac motion-safe:animate-pulse"></div>
+    </main>
+  </div>
+  {{ bootstrap|json_script:"wk-config" }}
+  <script type="module" src="{% static script %}"></script>
+</body>
+</html>
