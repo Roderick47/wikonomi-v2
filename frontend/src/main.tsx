@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/space-grotesk'
 import './theme.css'
 import { compare, kina } from './prices'
 import { PriceCard } from './PriceCard'

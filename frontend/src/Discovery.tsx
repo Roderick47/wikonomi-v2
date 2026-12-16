@@ -1,6 +1,7 @@
+import { ProductSearch } from './ProductSearch'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
-import { MapPin, Search } from 'lucide-react'
+import { useSearchParams } from 'react-router'
+import { MapPin } from 'lucide-react'
 
 const LocationMap = lazy(() => import('./LocationMap'))
 type Point = [number, number]
@@ -20,19 +21,6 @@ function pinsFor(item: Item): Pin[] {
   return locations.flatMap(({ name, point }) => point ? [{
     id: item.id, point, title: item.title + ' · ' + name, url: detailLink(item),
   }] : [])
-}
-
-export function ProductSearch({ query = '', mode = 'prices' }) {
-  const navigate = useNavigate()
-  const label = mode === 'prices' ? 'Search products or stores' : 'Store, branch or address'
-  return <form key={query} role="search" onSubmit={event => {
-    event.preventDefault()
-    const q = String(new FormData(event.currentTarget).get('q')).trim()
-    navigate('/explore?' + new URLSearchParams({ mode, q }))
-  }} className="flex rounded-2xl bg-white p-1.5 text-ink ring-1 ring-slate-200">
-    <input type="search" name="q" maxLength={120} defaultValue={query} className="min-w-0 flex-1 rounded-xl px-3" aria-label={label} placeholder={label} />
-    <button className="rounded-xl bg-brand p-3 text-white" aria-label="Search"><Search size={20} /></button>
-  </form>
 }
 
 export function Discovery({ endpoint }: { endpoint: string }) {

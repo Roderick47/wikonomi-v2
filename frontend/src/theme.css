@@ -32,3 +32,12 @@
   .page-enter { animation: enter 160ms ease-out; }
   @keyframes enter { from { opacity: .4; transform: translateY(5px); } }
 }
+
+/* One variable font for the shell. Other scripts use the system fallback. */
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2");
+}

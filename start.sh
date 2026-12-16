@@ -2,9 +2,7 @@
 set -euo pipefail
 
 cd wikonomi
-python manage.py migrate
-python manage.py generate_default_og_image
-python manage.py collectstatic --noinput
+python manage.py migrate --noinput
 if [[ "${PNG_OSM_SYNC:-1}" == "1" ]]; then
     python manage.py sync_png --watch &
 fi

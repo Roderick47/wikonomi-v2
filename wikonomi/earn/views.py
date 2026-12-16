@@ -1,6 +1,7 @@
 
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import Count, F, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -12,7 +13,7 @@ from core.discovery import businesses, prices
 from core.models import Business, Notification
 from .academy import LESSONS
 from .models import Campaign, Commission, Completion, Contributor, Stewardship
-from .services import OPEN, progress, reserve, target
+from .services import OPEN, evidence, progress, reserve, target
 
 
 def link(campaign):
@@ -28,10 +29,14 @@ def dashboard(member, market):
     result = {"lessons": lessons, "code": str(member) if member else None, "slots": [],
               "links": [], "records": [], "xp": 50 * sum(item["done"] for item in lessons)}
     if member:
-        slots = Stewardship.objects.filter(member=member, due__gt=now, state__in=OPEN).select_related("store", "member")
+        counts = evidence(member.user_id, OuterRef("store_id"), OuterRef("store__country_code"),
+                          Coalesce(OuterRef("reviewed_at"), OuterRef("started")), OuterRef("due"))
+        counts = counts.order_by().values("business_id").annotate(n=Count("product_id", distinct=True))
+        slots = Stewardship.objects.filter(member=member, due__gt=now, state__in=OPEN).select_related(
+            "store").annotate(products=Coalesce(Subquery(counts.values("n")), 0))
         result["slots"] = [
             {"id": s.pk, "store": s.store_id, "name": s.store.name, "state": s.state,
-             "due": s.due.isoformat(), "count": progress(s), "goal": target(s),
+             "due": s.due.isoformat(), "count": s.products, "goal": target(s),
              "renewal": bool(s.reviewed_at)} for s in slots
         ]
         campaigns = Campaign.objects.filter(member=member, market=market).select_related("store", "product")

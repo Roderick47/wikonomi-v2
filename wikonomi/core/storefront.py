@@ -68,7 +68,10 @@ def catalogue(request, kind, pk):
     rows = list(latest[start:start + 21])
     items = []
     for row in rows[:20]:
-        photo = row.product.display_image if kind == "store" else None
+        photo = None
+        if kind == "store":
+            image_record = row.product.primary_catalog_image
+            photo = (image_record.thumbnail or image_record.display_image) if image_record else row.product.image
         branch = row.business_branch
         branch_name = branch.name if branch and branch.is_active and branch.country_code == code else ""
         items.append({"branch": branch_name, **price_item(row), "business": row.business.name if row.business else "",

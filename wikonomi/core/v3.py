@@ -29,6 +29,7 @@ def shell(request):
         "styles": ["v3/" + style for style in styles],
         "bootstrap": {
             "urls": {name: reverse(name) for name in routes},
+            "preferred": request.COOKIES.get("wk_home") == "v3",
             "signedIn": request.user.is_authenticated,
             "csrf": get_token(request),
             "currency": getattr(request, "market_currency", ""),

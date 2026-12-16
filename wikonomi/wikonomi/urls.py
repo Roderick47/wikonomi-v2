@@ -14,7 +14,6 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-import os
 
 from django.contrib import admin
 from django.urls import path, include
@@ -53,7 +52,10 @@ urlpatterns = [
     path('cabs/', RedirectView.as_view(pattern_name='transport_index:index', permanent=True)),
 ]
 
-if os.environ.get("WIKONOMI_V3") == "1":
+if settings.WIKONOMI_V3_ENABLED:
+    from core import rollout
+    urlpatterns.insert(0, path("v3/preference/", rollout.preference, name="v3_preference"))
+    urlpatterns.insert(0, path("v3/api/tools/", rollout.tools, name="v3_tools"))
     from core.v3 import shell
     from core import pwa
     from earn.alerts import alerts

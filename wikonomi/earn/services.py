@@ -12,12 +12,16 @@ OPEN = ("reserved", "review", "active")
 LIMIT = 5
 
 
+def evidence(user_id, store_id, market, start, due):
+    return PriceReport.objects.filter(
+        user_id=user_id, business_id=store_id, country_code=market,
+        observed_at__gte=start, observed_at__lt=due, marked_for_deletion=False,
+    ).filter(Q(photos__isnull=False) | (Q(image__isnull=False) & ~Q(image="")))
+
+
 def progress(slot):
     start = slot.reviewed_at or slot.started
-    reports = PriceReport.objects.filter(
-        user_id=slot.member.user_id, business_id=slot.store_id, country_code=slot.store.country_code,
-        observed_at__gte=start, observed_at__lt=slot.due, marked_for_deletion=False,
-    ).filter(Q(photos__isnull=False) | (Q(image__isnull=False) & ~Q(image="")))
+    reports = evidence(slot.member.user_id, slot.store_id, slot.store.country_code, start, slot.due)
     return reports.values("product_id").distinct().count()
 
 
