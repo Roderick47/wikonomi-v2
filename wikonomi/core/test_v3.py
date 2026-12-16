@@ -10,7 +10,7 @@ from .v3 import shell
 
 urlpatterns = [path("v3/", shell, name="v3_shell")]
 for name in ("home", "product_list", "business_list", "add_price", "add_business",
-             "login", "profile", "my_prices", "notifications"):
+             "login", "profile", "my_prices", "notifications", "v3_discover"):
     urlpatterns.append(path(f"{name}/", shell, name=name))
 
 

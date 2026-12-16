@@ -10,6 +10,7 @@
     "build:django": "npm run check && vite build --mode django"
   },
   "dependencies": {
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.93.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -18,6 +19,7 @@
   "devDependencies": {
     "@fontsource-variable/space-grotesk": "^5.2.0",
     "@tailwindcss/vite": "^4.1.0",
+    "@types/leaflet": "^1.9.23",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "tailwindcss": "^4.1.0",

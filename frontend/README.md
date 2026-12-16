@@ -21,3 +21,9 @@ The current site uses Django templates, a Tailwind CDN runtime and Leaflet in co
 The original Vite dev entry is the sample comparison page only. To exercise the real shell, run `npm ci && npm run build:django` in frontend, then start Django with `WIKONOMI_V3=1 python wikonomi/manage.py runserver` from the repository root. Visit /v3/ or follow the classic footer link. Use the same flag during build and runtime. build.sh runs the separate Vite entry before collectstatic only when enabled. Ensure Node 24 and npm are available on that build host. Leave the flag unset to keep classic only. Restart without the flag to roll back.
 
 The shell uses hash navigation and Django's session. Existing Django pages handle results, authentication, profile, notifications and submissions. No sample data is bundled into this entry. The Earn practice question is local and grants no credit. Test all five tabs, back and reload, the guest and signed-in profile, Escape on the lesson, search and Classic site. Run `python wikonomi/manage.py test core.test_v3` with the project's normal test environment.
+
+## Phase 3 • Discovery
+
+With V3 enabled, search from Home or open /v3/#/explore. Search terms and the Prices or Businesses selection are in the URL. Prices are reports in descending record ID order, including historical observations. Product titles and reported amounts open the Django product and report pages respectively. Business results include active local branches. The map covers loaded results only. Opening it loads Leaflet and requests OpenStreetMap tiles. No device location permission is needed.
+
+Run the Phase 2 build steps and `python wikonomi/manage.py test core.test_discovery core.test_v3`. Check search, pagination, Back, branch address matches and slow or blocked tile requests. Verify tile service suitability before broad rollout. No production speed comparison has been made.

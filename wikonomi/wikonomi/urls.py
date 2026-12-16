@@ -55,6 +55,8 @@ urlpatterns = [
 
 if os.environ.get("WIKONOMI_V3") == "1":
     from core.v3 import shell
+    from core.discovery import discover
+    urlpatterns.insert(0, path("v3/api/discover/", discover, name="v3_discover"))
     urlpatterns.insert(0, path("v3/", shell, name="v3_shell"))
 
 # Serve local media files during development only.
