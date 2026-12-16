@@ -1,5 +1,6 @@
+import { offlineShell, useDrafts } from './Drafts'
 import { Promote } from './Earn'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, useRef, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 
 type Report = {
@@ -94,20 +95,29 @@ export function PriceForm({csrf,currency,classic,business}: FormProps) {
   const [busy, pending] = useState(false)
   const [error, warn] = useState('')
   const [result, saved] = useState<{url:string; productId:number}>()
-  const [coords, locate] = useState<GeolocationCoordinates>()
+  const [coords, locate] = useState<Pick<GeolocationCoordinates,'latitude'|'longitude'>>()
+  const drafts = useDrafts()
+  const form = useRef<HTMLFormElement>(null)
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (busy) return
+    if (busy || offlineShell || !drafts.online || drafts.saving) return
     const body = new FormData(e.currentTarget)
+    if (drafts.active) body.set('draft_token',drafts.active.token)
     if (!body.getAll('photos').some(f => f instanceof File && f.name)) body.delete('photos')
     pending(true)
     warn('')
     try {
       const res = await fetch('api/prices/', {method:'POST', headers:{'X-CSRFToken':csrf}, body})
       if (res.status === 403) return warn('Session expired. Reload before submitting.')
-      if (res.status !== 201 && res.status !== 400) throw Error()
+      if (res.status !== 201 && res.status !== 400 && res.status !== 409) throw Error()
       const data = await res.json()
-      if (res.ok) saved(data)
+      if (res.ok) {
+        if (drafts.active) {
+          try { await drafts.discard(drafts.active.token); drafts.status('') }
+          catch { drafts.status('Submitted. Remove the saved draft manually.') }
+        }
+        saved(data)
+      }
       else warn(data.error)
     } catch {
       warn('Save could not be confirmed. Check recent reports before retrying.')
@@ -121,7 +131,27 @@ export function PriceForm({csrf,currency,classic,business}: FormProps) {
   </>
   return <>
     <h1 className="text-3xl font-bold">Report a price</h1>
-    <form className="card grid grid-cols-1 gap-4 p-4" onSubmit={submit}>
+    {(offlineShell || !drafts.online) && <p className="card p-4" role="status">
+      {drafts.online ? 'Reconnect to your account to submit.' : 'Offline. Save a draft and send it when connected.'}
+      {offlineShell && <button className="control mt-2 w-full" onClick={()=>{location.hash='/post';location.reload()}}>Reconnect</button>}
+    </p>}
+    {!!drafts.list.length && <details className="card p-4">
+      <summary className="cursor-pointer font-bold">Device drafts ({drafts.list.length})</summary>
+      {drafts.list.map(d=><div className="my-3 border-t pt-3 [overflow-wrap:anywhere]" key={d.token}>
+        <p>{d.values.product_name || 'Untitled'} · {d.market} · {d.photos.length} photos</p>
+        <p className="text-sm text-muted">{new Date(d.updated).toLocaleString()}</p>
+        <button className="control mr-2" type="button" disabled={busy || drafts.saving} onClick={()=>{
+          if(form.current && drafts.restore(form.current,d)){
+            locate(d.latitude!==undefined && d.longitude!==undefined ? {latitude:d.latitude,longitude:d.longitude} : undefined)
+            warn('')
+          }
+        }}>Restore</button>
+        <button className="control" type="button" disabled={busy || drafts.saving} onClick={()=>{
+          if(confirm('Delete this local draft?')) drafts.discard(d.token).then(()=>drafts.status('Draft deleted.')).catch(()=>drafts.status('Could not delete draft.'))
+        }}>Delete</button>
+      </div>)}
+    </details>}
+    <form ref={form} className="card grid grid-cols-1 gap-4 p-4" onSubmit={submit}>
       <label>Product and pack size<input className="control mt-1 w-full" name="product_name" defaultValue={params.get('product') || ''} maxLength={255} required /></label>
       <label>Store<input className="control mt-1 w-full" name="business_name" defaultValue={params.get('store') || ''} maxLength={255} required /></label>
       <label>Price ({currency})<input className="control mt-1 w-full" type="number" step="0.01" min="0.01" max="9999999999.99" inputMode="decimal" name="price" required /></label>
@@ -140,10 +170,22 @@ export function PriceForm({csrf,currency,classic,business}: FormProps) {
         navigator.geolocation.getCurrentPosition(p => {locate(p.coords); warn('')}, unavailable, {timeout:10000})
       }}>Use my location</button>}
       {error && <p role="alert" className="text-red-800">{error}</p>}
-      <button className={primary} disabled={busy}>{busy ? 'Saving…' : 'Save price'}</button>
+      <p className="text-sm text-muted">Drafts include photos and any GPS location. Anyone using this browser can see them, even after sign-out. Save only on a private device.</p>
+      <button type="button" className="control" disabled={busy||drafts.saving} onClick={()=>form.current && drafts.save(form.current)}>
+        {drafts.saving?'Saving draft…':drafts.active?'Update draft':'Save draft'}
+      </button>
+      {drafts.active && <button type="button" className="control" disabled={busy||drafts.saving} onClick={()=>{
+        if(form.current && confirm('Start another draft? Unsaved changes will be lost.')){
+          drafts.startNew(form.current)
+          locate(undefined)
+          warn('')
+        }
+      }}>Start another draft</button>}
+      <p role="status">{drafts.message}</p>
+      <button className={primary} disabled={busy || drafts.saving || !drafts.online || offlineShell}>{busy ? 'Saving…' : 'Save price'}</button>
     </form>
-    <a href={classic} className="text-brand">Open full form</a>
-    <a href={business} className="text-brand">Add a business</a>
+    {!offlineShell && <><a href={classic} className="text-brand">Open full form</a>
+    <a href={business} className="text-brand">Add a business</a></> }
   </>
 }
 

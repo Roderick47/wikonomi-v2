@@ -55,6 +55,12 @@ urlpatterns = [
 
 if os.environ.get("WIKONOMI_V3") == "1":
     from core.v3 import shell
+    from core import pwa
+    from earn.alerts import alerts
+    urlpatterns.insert(0, path("v3/api/alerts/", alerts))
+    urlpatterns.insert(0, path("v3/sw.js", pwa.worker))
+    urlpatterns.insert(0, path("v3/icon-<int:size>.png", pwa.icon))
+    urlpatterns.insert(0, path("v3/manifest.webmanifest", pwa.manifest))
     from earn.views import earn, follow
     urlpatterns.insert(0, path("v3/api/earn/", earn, name="v3_earn"))
     urlpatterns.insert(0, path("v3/r/<uuid:token>/", follow, name="earn_link"))

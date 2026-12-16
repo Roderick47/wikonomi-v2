@@ -93,3 +93,14 @@ class SubscriptionAttribution(models.Model):
     store = models.OneToOneField("core.Business", on_delete=models.PROTECT)
     slot = models.OneToOneField(Stewardship, on_delete=models.PROTECT)
     first_paid = models.DateTimeField()
+
+
+class PushDevice(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    endpoint = models.URLField(max_length=2048, unique=True)
+    last_sent = models.DateTimeField(default=timezone.now)
+
+
+class DraftReceipt(models.Model):
+    token = models.UUIDField(primary_key=True)
+    report = models.OneToOneField("core.PriceReport", null=True, on_delete=models.SET_NULL)
