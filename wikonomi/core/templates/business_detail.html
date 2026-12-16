@@ -329,6 +329,9 @@
                 </div>
 
                 {% if products_data %}
+                    {% if user.is_authenticated %}
+                    {% include "includes/_community_flyer.html" %}
+                    {% endif %}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="business-product-grid">
                         {% for item in products_data %}
                             {% with product=item.product latest_price=item.latest_price %}

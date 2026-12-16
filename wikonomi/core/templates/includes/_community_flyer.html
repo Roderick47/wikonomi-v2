@@ -1,0 +1,113 @@
+<details id="community-flyer" class="mb-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-gray-900"
+         data-store="{{ business.name }}" data-path="{% url 'business_detail' business.pk %}">
+    <summary class="cursor-pointer font-bold text-brand-blueDark">Create a price flyer · Community challenge</summary>
+    <p class="mt-3">Pick up to three prices observed in the last 30 days. Check the branch, pack size and price before sharing.</p>
+    <fieldset class="mt-3 max-h-48 overflow-y-auto">
+        <legend class="font-bold">Choose reported prices</legend>
+        {% for item in products_data %}
+        {% with r=item.latest_price %}
+        {% if r and r.observed_at %}
+        <label class="flex items-center gap-2 py-2" hidden style="display:none">
+            <input type="checkbox" data-time="{{ r.observed_at|date:'U' }}" data-product="{{ item.product.name }}"
+                   data-price="{{ r.currency }} {{ r.price|floatformat:2 }}" data-date="{{ r.observed_at|date:'j M Y' }}">
+            <span>{{ item.product.name }} · {{ r.currency }} {{ r.price|floatformat:2 }} · {{ r.observed_at|date:'j M Y' }}</span>
+        </label>
+        {% endif %}
+        {% endwith %}
+        {% endfor %}
+    </fieldset>
+    <p class="my-3 font-semibold" role="status"></p>
+    <div data-preview hidden>
+        <canvas class="mx-auto w-full max-w-sm rounded-xl" width="1080" height="1080" aria-label="Price flyer preview"></canvas>
+        <label class="mt-3 block">Caption and store link
+            <textarea readonly rows="6" class="mt-1 w-full rounded-lg border p-2 text-sm"></textarea>
+        </label>
+        <div class="mt-2 flex flex-wrap gap-3">
+            <button type="button" class="rounded-lg bg-brand-blueDark px-3 py-2 font-bold text-white">Save PNG</button>
+            <button type="button" class="rounded-lg border px-3 py-2 font-bold">Copy caption</button>
+            <a class="rounded-lg border px-3 py-2 font-bold" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+        </div>
+        <p class="mt-2">WhatsApp opens with text only. Attach your saved flyer if you like. Share where welcome, then check back for questions and price changes.</p>
+    </div>
+    <p class="mt-2 text-xs text-gray-500">Practice only. Progress resets on reload. No public posts, steward rights or earnings are created here.</p>
+</details>
+<script>
+(() => {
+    const panel = document.getElementById('community-flyer');
+    panel.addEventListener('toggle', function start() {
+        if (!panel.open) return;
+        panel.removeEventListener('toggle', start);
+        const {store, path} = panel.dataset;
+        const url = new URL(path, location.origin).href;
+        const status = panel.querySelector('[role=status]');
+        const preview = panel.querySelector('[data-preview]');
+        const canvas = panel.querySelector('canvas');
+        const ctx = canvas.getContext('2d');
+        const caption = panel.querySelector('textarea');
+        const [save, copy] = panel.querySelectorAll('button');
+        const inputs = Array.from(panel.querySelectorAll('input[data-time]')).filter(input => {
+            const age = Date.now() - Number(input.dataset.time) * 1000;
+            if (!(age >= 0 && age <= 30 * 86400000)) return false;
+            input.parentElement.hidden = false;
+            input.parentElement.style.display = 'flex';
+            return true;
+        });
+        function line(value, y, size, width, color = '#ffffff', x = 68) {
+            ctx.font = 'bold ' + size + 'px sans-serif';
+            ctx.fillStyle = color;
+            ctx.fillText(value, x, y, width);
+        }
+        function draw(rows) {
+            ctx.fillStyle = '#102947';
+            ctx.fillRect(0, 0, 1080, 1080);
+            line('WIKONOMI    /    COMMUNITY PRICE CHECK', 102, 34, 944, '#71e5bd');
+            line(store, 213, 68, 944);
+            rows.forEach(({product, price, date}, i) => {
+                const y = 290 + i * 182;
+                ctx.fillStyle = '#f3f8ff';
+                ctx.fillRect(60, y, 960, 164);
+                line(product, y + 70, 46, 595, '#102947', 90);
+                line(date, y + 126, 32, 595, '#435975', 90);
+                line(price, y + 96, 51, 270, '#086553', 720);
+            });
+            line('Community reports · Check price and stock in store.', 918, 34, 944);
+            line(location.host + path, 1000, 38, 944, '#71e5bd');
+        }
+        function update() {
+            const rows = inputs.filter(input => input.checked).map(input => input.dataset);
+            inputs.forEach(input => input.disabled = !input.checked && rows.length >= 3);
+            preview.hidden = !rows.length;
+            if (!rows.length) {
+                status.textContent = inputs.length ? 'Step 1 of 3 · Choose a price to feature.' :
+                    'Start by reporting a recent price for this store.';
+                return;
+            }
+            draw(rows);
+            caption.value = [store + ' · Community price check',
+                ...rows.map(r => r.product + ' — ' + r.price + ' (' + r.date + ')'),
+                'Check price and stock in store.', url].join('\n');
+            panel.querySelector('a').href = 'https://wa.me/?text=' + encodeURIComponent(caption.value);
+            status.textContent = 'Step 2 of 3 · Review your flyer and save it or copy the caption.';
+        }
+        const next = 'Step 3 of 3 · Share with an interested customer or group that welcomes offers.';
+        save.onclick = () => {
+            const link = document.createElement('a');
+            link.download = 'wikonomi-prices.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            status.textContent = next;
+        };
+        copy.onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(caption.value);
+                status.textContent = next;
+            } catch {
+                caption.select();
+                status.textContent = 'Use your device’s Copy command on the selected text.';
+            }
+        };
+        panel.addEventListener('change', update);
+        update();
+    });
+})();
+</script>
