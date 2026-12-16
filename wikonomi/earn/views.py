@@ -9,7 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from core.discovery import businesses, prices
-from core.models import Business
+from core.models import Business, Notification
 from .academy import LESSONS
 from .models import Campaign, Commission, Completion, Contributor, Stewardship
 from .services import OPEN, progress, reserve, target
@@ -64,7 +64,13 @@ def earn(request):
         if not lesson or str(lesson[5]) != data.get("choice"):
             return JsonResponse({"error": "Try again. Check the lesson above."}, status=400)
         if member:
-            Completion.objects.get_or_create(member=member, lesson=lesson[0])
+            with transaction.atomic():
+                Contributor.objects.select_for_update().get(pk=member.pk)
+                _, created = Completion.objects.get_or_create(member=member, lesson=lesson[0])
+                keys = [row[0] for row in LESSONS]
+                if created and Completion.objects.filter(member=member, lesson__in=keys).count() == len(keys):
+                    Notification.objects.create(user=user, target_url="/v3/#/earn",
+                                                message="Marketing academy complete. Explore your next mission in Earn.")
         return JsonResponse({"correct": True})
     if not member:
         return JsonResponse({"error": "Sign in to continue."}, status=403)

@@ -1,5 +1,8 @@
 """V3 catalogue reads and a JSON adapter for the existing price form."""
+from uuid import UUID
+
 from django.db import transaction
+from earn.models import DraftReceipt
 from django.db.models import F, Window
 from django.db.models.functions import RowNumber
 from django.http import JsonResponse
@@ -84,10 +87,22 @@ class SubmitPrice(PriceReportCreateView):
                 return JsonResponse({"error": "Enter a product and store name (up to 255 characters each)."}, status=400)
         if request.POST.get("currency") != request.market_currency:
             return JsonResponse({"error": "Market changed. Reload before posting."}, status=400)
+        receipt = None
+        if request.POST.get("draft_token"):
+            try:
+                token = UUID(request.POST["draft_token"])
+            except ValueError:
+                return JsonResponse({"error": "Invalid draft identifier."}, status=400)
+            receipt, created = DraftReceipt.objects.get_or_create(token=token)
+            if not created:
+                return JsonResponse({"error": "This draft was already submitted. Check recent reports."}, status=409)
         response = super().post(request, *args, **kwargs)
         if response.status_code != 302:
             transaction.set_rollback(True)
             return response
+        if receipt:
+            receipt.report = self.object
+            receipt.save(update_fields=["report"])
         return JsonResponse({"url": reverse("price_detail", args=[self.object.pk]),
                              "productId": self.object.product_id}, status=201)
 

@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from core.models import Business, PriceReport
+from core.models import Business, Notification, PriceReport
 from .models import Stewardship, Review
 
 OPEN = ("reserved", "review", "active")
@@ -38,7 +38,10 @@ def reserve(member, store_id, market):
     current = Stewardship.objects.filter(member=member, state__in=("reserved", "review"), reviewed_at__isnull=True, due__gt=now)
     if current.count() >= LIMIT:
         raise ValueError("You already have five pending reservations.")
-    return Stewardship.objects.create(member=member, store=store, started=now, due=now+timedelta(days=14))
+    slot = Stewardship.objects.create(member=member, store=store, started=now, due=now+timedelta(days=14))
+    Notification.objects.create(user_id=member.user_id, business=store, target_url="/v3/#/earn",
+                                message=f"{store.name[:160]} reserved. Complete your missions in 14 days.")
+    return slot
 
 
 @transaction.atomic
@@ -62,4 +65,7 @@ def review(pk, staff, approve):
     slot.reviewer = staff
     slot.save()
     Review.objects.create(slot=slot, staff=staff, approved=approve, evidence=evidence, at=now)
+    status = "approved for 30 days" if approve else "released"
+    Notification.objects.create(user_id=slot.member.user_id, business=slot.store, target_url="/v3/#/earn",
+                                message=f"{slot.store.name[:160]} stewardship {status}.")
     return True

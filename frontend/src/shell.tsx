@@ -1,3 +1,5 @@
+import { AlertBell, Inbox, Install } from './Updates'
+import { offlineShell, market as lastMarket } from './Drafts'
 import { Earn } from './Earn'
 import { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -33,6 +35,7 @@ function Home() {
       <h1 className="mb-6 text-4xl font-bold tracking-tight sm:text-5xl">Find better prices.</h1>
       <ProductSearch />
     </section>
+    <Install />
     <h2 className="mt-3 text-xl font-bold">Quick links</h2>
     <Action href="#/explore?mode=businesses" label="Find a business" icon={Store} />
     <Action href="#/post" label="Share a price" icon={Tag} />
@@ -43,15 +46,24 @@ function Home() {
 function Profile() {
   return <>
     <h1 className="text-3xl font-bold">Profile</h1>
+    <Install />
     {signedIn ? <>
       <Action href={urls.profile} label="My account" icon={UserRound} />
       <Action href={urls.my_prices} label="My prices" icon={Tag} />
-      <Action href={urls.notifications} label="Notifications" icon={Bell} />
+      <Action href="#/notifications" label="Notifications" icon={Bell} />
     </> : <Action href={urls.login + '?next=' + encodeURIComponent(urls.v3_shell + '#/profile')} label="Sign in" icon={UserRound} />}
   </>
 }
 
 function Shell() {
+  if(offlineShell) return <main className="mx-auto grid max-w-xl grid-cols-1 gap-4 p-4">
+    <p className="wordmark text-3xl font-bold">wikonomi</p>
+    <PriceForm csrf="" currency={lastMarket.currency || 'confirm online'} classic="" business="" />
+  </main>
+  return <OnlineShell />
+}
+
+function OnlineShell() {
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -62,6 +74,7 @@ function Shell() {
   return <div className="mx-auto max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
     <header className="flex items-center justify-between gap-2 py-5">
       <NavLink to="/" className="wordmark text-3xl font-bold">wikonomi</NavLink>
+      <AlertBell />
       <a className="py-3 text-sm font-bold text-brand" href={urls.home}>Classic site</a>
     </header>
     <main ref={main} tabIndex={-1} className="outline-none">
@@ -73,6 +86,7 @@ function Shell() {
           <Route path="/product/:id" element={<Catalogue kind="product" />} />
           <Route path="/post" element={<PriceForm csrf={csrf} currency={currency} classic={urls.add_price} business={urls.add_business} />} />
           <Route path="/earn" element={<Earn />} />
+          <Route path="/notifications" element={<Inbox />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

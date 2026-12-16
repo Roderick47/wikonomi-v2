@@ -24,3 +24,4 @@ uvicorn==0.54.0
 Babel==2.18.0
 pycountry==24.6.1
 osmium==4.4.0
+pywebpush==2.5.0
