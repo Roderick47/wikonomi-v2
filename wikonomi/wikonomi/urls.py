@@ -55,6 +55,9 @@ urlpatterns = [
 
 if os.environ.get("WIKONOMI_V3") == "1":
     from core.v3 import shell
+    from earn.views import earn, follow
+    urlpatterns.insert(0, path("v3/api/earn/", earn, name="v3_earn"))
+    urlpatterns.insert(0, path("v3/r/<uuid:token>/", follow, name="earn_link"))
     from core.discovery import discover
     from core.storefront import catalogue, SubmitPrice
     urlpatterns.insert(0, path("v3/api/store/<int:pk>/", catalogue, {"kind": "store"}, name="v3_store"))

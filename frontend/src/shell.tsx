@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Earn } from './Earn'
+import { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
 import { House, Compass, Plus, GraduationCap, UserRound, ArrowRight, Store,
-  Bell, Tag, BookOpen, X, MapPin, type LucideIcon } from 'lucide-react'
+  Bell, Tag, MapPin, type LucideIcon } from 'lucide-react'
 import '@fontsource-variable/space-grotesk'
 import './theme.css'
 import { Catalogue, PriceForm } from './Commerce'
@@ -36,30 +37,6 @@ function Home() {
     <Action href="#/explore?mode=businesses" label="Find a business" icon={Store} />
     <Action href="#/post" label="Share a price" icon={Tag} />
     <Action href="#/earn" label="Practise marketing" icon={GraduationCap} />
-  </>
-}
-
-function Earn() {
-  const lesson = useRef<HTMLDialogElement>(null)
-  const [answer, setAnswer] = useState<boolean>()
-  return <>
-    <h1 className="text-3xl font-bold">Earn</h1>
-    <p className="text-muted">Learn how to promote products responsibly. Practice is open to everyone. Commissions are not active yet.</p>
-    <button className="card flex items-center gap-3 p-5 text-left font-bold" onClick={() => lesson.current?.showModal()}>
-      <BookOpen className="text-brand" /> Practise writing a price post <ArrowRight className="ml-auto" />
-    </button>
-    <dialog ref={lesson} aria-labelledby="lesson-title" onClose={() => setAnswer(undefined)}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[85dvh] w-full max-w-xl rounded-t-3xl p-6 pb-[calc(2rem+env(safe-area-inset-bottom))] text-ink backdrop:bg-slate-950/50">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="lesson-title" className="text-xl font-bold">Which post can you verify?</h2>
-        <button aria-label="Close lesson" className="p-3" onClick={() => lesson.current?.close()}><X /></button>
-      </div>
-      <p className="my-4">You saw a 1 kg bag of rice for K7 at Market A today. You checked one store.</p>
-      <button className="control w-full" onClick={() => setAnswer(false)}>Cheapest rice in town!</button>
-      <button className="control my-3 w-full" onClick={() => setAnswer(true)}>Rice · 1 kg · K7 at Market A today</button>
-      <p role="status">{answer === true ? 'Correct. Include the size, price, store and observation date.' :
-        answer === false ? 'One store cannot establish the lowest price in town. Try again.' : ''}</p>
-    </dialog>
   </>
 }
 

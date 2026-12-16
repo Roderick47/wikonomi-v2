@@ -1,3 +1,4 @@
+import { Promote } from './Earn'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 
@@ -6,6 +7,7 @@ type Report = {
   detail: string; image: string | null; price: string; date: string; stale: boolean; url: string
 }
 type Listing = {
+  availability?: string
   title: string; description: string; image: string | null; url: string; more: boolean
   locations: { name: string; address: string | null }[]; items: Report[]
 }
@@ -14,6 +16,7 @@ const post = (product = '', store = '', branch = '') => '#/post?' + new URLSearc
 
 export function Catalogue({kind}: {kind: 'store' | 'product'}) {
   const {id} = useParams()
+  const [promo,setPromo] = useState<{url:string;link:string}>()
   const [params, change] = useSearchParams()
   const page = Number(params.get('page') || 1)
   const q = params.get('q') || ''
@@ -58,7 +61,8 @@ export function Catalogue({kind}: {kind: 'store' | 'product'}) {
       <a className={primary} href={store ? post('', data.title) : post(data.title)}>Report a price</a>
       <a className="text-center text-sm text-brand underline" href={data.url}>Open public page</a>
     </section>
-    {store && <Flyer key={url} data={data} />}
+    <Promote key={url} kind={kind} availability={data.availability} id={id!} onLink={link=>setPromo({url,link})} />
+    {store && <Flyer key={url} data={promo?.url===url ? {...data,url:promo.link} : data} />}
     <h2 className="text-xl font-bold">{store ? 'Shop catalogue' : 'Compare stores'}</h2>
     <p className="text-sm text-muted">Latest reports by store, branch and currency. Check dates and availability.</p>
     {store && <form className="flex gap-2" key={q} onSubmit={e => {
