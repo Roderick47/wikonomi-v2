@@ -30,6 +30,15 @@ def catalogue(request, kind, pk):
         obj = get_object_or_404(businesses(code, ""), pk=pk)
         reports = reports.filter(business=obj)
         info = business_item(obj)
+        from django.utils import timezone
+        from earn.models import Stewardship
+        from earn.services import OPEN
+        slot = Stewardship.objects.filter(store=obj, state__in=OPEN, due__gt=timezone.now()).first()
+        info["availability"] = (
+            "Outside your market" if obj.country_code != code else
+            "Open" if not slot else
+            "Steward in place" if slot.reviewed_at else "Reserved"
+        )
         info["description"] = obj.details or ""
         image = obj.image
         term = request.GET.get("q", "").strip()[:120]
