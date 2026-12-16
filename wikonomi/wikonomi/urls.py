@@ -56,6 +56,10 @@ urlpatterns = [
 if os.environ.get("WIKONOMI_V3") == "1":
     from core.v3 import shell
     from core.discovery import discover
+    from core.storefront import catalogue, SubmitPrice
+    urlpatterns.insert(0, path("v3/api/store/<int:pk>/", catalogue, {"kind": "store"}, name="v3_store"))
+    urlpatterns.insert(0, path("v3/api/product/<int:pk>/", catalogue, {"kind": "product"}, name="v3_product"))
+    urlpatterns.insert(0, path("v3/api/prices/", SubmitPrice.as_view(), name="v3_submit"))
     urlpatterns.insert(0, path("v3/api/discover/", discover, name="v3_discover"))
     urlpatterns.insert(0, path("v3/", shell, name="v3_shell"))
 

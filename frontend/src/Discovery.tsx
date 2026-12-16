@@ -5,16 +5,20 @@ import { MapPin, Search } from 'lucide-react'
 const LocationMap = lazy(() => import('./LocationMap'))
 type Point = [number, number]
 type Item = { id: number; title: string; url: string } & (
-  { price: string; productUrl: string; point: Point | null; detail: string; date: string; stale: boolean } |
+  { price: string; productId: number; businessId: number | null; point: Point | null; detail: string; date: string; stale: boolean } |
   { locations: { name: string; address: string | null; point: Point | null }[] }
 )
 type Page = { items: Item[]; next: number | null }
 export type Pin = { id: number; title: string; point: Point; url: string }
 
+function detailLink(item: Item) {
+  return 'price' in item ? '#/product/' + item.productId : '#/store/' + item.id
+}
+
 function pinsFor(item: Item): Pin[] {
   const locations = 'price' in item ? [{ name: item.price, point: item.point }] : item.locations
   return locations.flatMap(({ name, point }) => point ? [{
-    id: item.id, point, title: item.title + ' · ' + name, url: item.url,
+    id: item.id, point, title: item.title + ' · ' + name, url: detailLink(item),
   }] : [])
 }
 
@@ -85,10 +89,10 @@ function Results({ url }: { url: string }) {
       </Suspense>}
       <ul className="grid grid-cols-1 gap-3">
         {data.items.map(item => <li key={item.id} className="card p-4 [overflow-wrap:anywhere]">
-          <a className="block font-bold text-brand hover:underline" href={'price' in item ? item.productUrl : item.url}>{item.title}</a>
+          <a className="block font-bold text-brand hover:underline" href={detailLink(item)}>{item.title}</a>
           {'price' in item ? <>
             <a href={item.url} className="inline-block py-1 text-xl font-bold tabular-nums hover:underline">{item.price} <span className="text-sm text-brand">View report →</span></a>
-            <p>{item.detail}</p>
+            {item.businessId ? <a className="block text-brand" href={'#/store/' + item.businessId}>{item.detail}</a> : <p>{item.detail}</p>}
             <p className="text-sm text-muted">Reported {new Date(item.date).toLocaleDateString('en-GB')}
               {item.stale && ' · Check current price'}</p>
           </> : item.locations.map((loc,i) => <p key={i}>{[loc.name,loc.address].filter(Boolean).join(' · ')}</p>)}

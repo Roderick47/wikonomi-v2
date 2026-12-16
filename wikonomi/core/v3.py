@@ -1,8 +1,9 @@
-"""Opt-in shell. Existing Django views still handle all writes."""
+"""Opt-in shell. Issue a masked CSRF token for same-origin submissions."""
 import json
 from pathlib import Path
 
 from django.conf import settings
+from django.middleware.csrf import get_token
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -29,6 +30,8 @@ def shell(request):
         "bootstrap": {
             "urls": {name: reverse(name) for name in routes},
             "signedIn": request.user.is_authenticated,
+            "csrf": get_token(request),
+            "currency": getattr(request, "market_currency", ""),
             "market": getattr(request, "market_country_code", ""),
         },
     }))

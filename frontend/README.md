@@ -27,3 +27,9 @@ The shell uses hash navigation and Django's session. Existing Django pages handl
 With V3 enabled, search from Home or open /v3/#/explore. Search terms and the Prices or Businesses selection are in the URL. Prices are reports in descending record ID order, including historical observations. Product titles and reported amounts open the Django product and report pages respectively. Business results include active local branches. The map covers loaded results only. Opening it loads Leaflet and requests OpenStreetMap tiles. No device location permission is needed.
 
 Run the Phase 2 build steps and `python wikonomi/manage.py test core.test_discovery core.test_v3`. Check search, pagination, Back, branch address matches and slow or blocked tile requests. Verify tile service suitability before broad rollout. No production speed comparison has been made.
+
+## Phase 4 • Storefronts and reporting
+
+The same V3 flag and build enable #/store/:id, #/product/:id and #/post. Classic URLs remain shareable. Explore a business, filter its catalogue, open a product and report a price at the selected branch. For the same product, store, branch and currency only the latest observation is displayed. Full reports link back to Django. The optional flyer uses recent reports from the current catalogue page. The PNG downloads locally and WhatsApp receives text only.
+
+The price form uses the masked Django CSRF token and multipart photos. Missing first locations require GPS or the full form. Test against staging with an approved test shop before enabling. Run python wikonomi/manage.py test core.test_storefront core.test_discovery core.test_v3. Database rollback cannot remove files already written to external storage.

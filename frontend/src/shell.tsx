@@ -5,11 +5,13 @@ import { House, Compass, Plus, GraduationCap, UserRound, ArrowRight, Store,
   Bell, Tag, BookOpen, X, MapPin, type LucideIcon } from 'lucide-react'
 import '@fontsource-variable/space-grotesk'
 import './theme.css'
+import { Catalogue, PriceForm } from './Commerce'
 import { Discovery, ProductSearch } from './Discovery'
 
 type Destination = 'home' | 'product_list' | 'business_list' | 'add_price' | 'add_business' |
   'login' | 'profile' | 'my_prices' | 'notifications' | 'v3_shell' | 'v3_discover'
-const { urls, signedIn, market }: {
+const { urls, signedIn, market, csrf, currency }: {
+  csrf: string; currency: string
   urls: Record<Destination, string>; signedIn: boolean; market: string
 } = JSON.parse(document.getElementById('wk-config')!.textContent!)
 const tabs = [
@@ -34,15 +36,6 @@ function Home() {
     <Action href="#/explore?mode=businesses" label="Find a business" icon={Store} />
     <Action href="#/post" label="Share a price" icon={Tag} />
     <Action href="#/earn" label="Practise marketing" icon={GraduationCap} />
-  </>
-}
-
-function Post() {
-  return <>
-    <h1 className="text-3xl font-bold">What did you find?</h1>
-    <p className="text-muted">Check the branch, pack size and date before posting. The form opens in classic Wikonomi.</p>
-    <Action href={urls.add_price} label="Report a price" icon={Tag} />
-    <Action href={urls.add_business} label="Add a business" icon={Store} />
   </>
 }
 
@@ -99,7 +92,9 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/explore" element={<Discovery endpoint={urls.v3_discover} />} />
-          <Route path="/post" element={<Post />} />
+          <Route path="/store/:id" element={<Catalogue kind="store" />} />
+          <Route path="/product/:id" element={<Catalogue kind="product" />} />
+          <Route path="/post" element={<PriceForm csrf={csrf} currency={currency} classic={urls.add_price} business={urls.add_business} />} />
           <Route path="/earn" element={<Earn />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -35,6 +35,7 @@ def price_item(report):
         store = " · ".join(filter(None, (store, branch.name)))
     return {
         "id": report.pk, "title": report.product.name, "detail": store,
+        "productId": report.product_id, "businessId": report.business_id,
         "productUrl": reverse("product_detail", args=[report.product_id]),
         "point": point(report), "url": reverse("price_detail", args=[report.pk]),
         "price": f"{report.currency} {report.price:,.2f}",
