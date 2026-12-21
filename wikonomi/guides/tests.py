@@ -378,14 +378,28 @@ class GuideBackendTests(TestCase):
         self.assertTrue(guide.photo.name.startswith('guide_photos/'))
 
     def test_home_lists_new_guides_and_searches_them(self):
-        response = self.client.get(reverse('home'))
-        self.assertContains(response, self.guide.title)
+        for term, matches in (("", True), ("business account", True), ("unrelated phrase", False)):
+            with self.subTest(term=term):
+                response = self.client.get(reverse("home"), {"q": term})
+                if response.status_code == 302:
+                    # Compiled builds send the query into Explore, which loads guides via JSON.
+                    from urllib.parse import urlencode
+                    target = reverse("v3_shell")
+                    if term:
+                        target += "#/explore?" + urlencode({"q": term, "mode": "all"})
+                    self.assertEqual(response.url, target)
+                    response = self.client.get(reverse("v3_discover"), {"mode": "guides", "q": term})
+                if matches:
+                    self.assertContains(response, self.guide.title)
+                else:
+                    self.assertNotContains(response, self.guide.title)
 
-        response = self.client.get(reverse('home'), {'q': 'business account'})
-        self.assertContains(response, self.guide.title)
-
-        response = self.client.get(reverse('home'), {'q': 'unrelated phrase'})
-        self.assertNotContains(response, self.guide.title)
+    def test_public_guide_has_reading_layout_and_navigation(self):
+        response = self.client.get(reverse("guides:detail", args=[self.guide.slug]))
+        self.assertContains(response, 'class="wk-detail wk-guide"')
+        self.assertContains(response, 'href="/v3/#/explore?mode=guides"')
+        self.assertContains(response, 'data-guide-progress-track')
+        self.assertContains(response, 'css/public-details.css')
 
     def test_guide_list_searches_summary(self):
         self.guide.summary = 'Renew an official document'

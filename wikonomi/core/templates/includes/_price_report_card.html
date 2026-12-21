@@ -101,8 +101,8 @@
                 {% endif %}
                 <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
                     <span class="inline-flex items-center gap-1 text-amber-600 font-medium" data-rating-summary data-price-id="{{ report.id }}">
-                        ★ <span data-rating-score>{% firstof report.average_rating average_rating 0 as card_average_rating %}{{ card_average_rating|floatformat:1 }}</span>/5
-                        {% firstof report.rating_count rating_count 0 as card_rating_count %}<span class="text-gray-400">(<span data-rating-count>{{ card_rating_count }}</span>)</span>
+                        ★ <span data-rating-score>{% firstof report.average_rating average_rating "0" as card_average_rating %}{{ card_average_rating|floatformat:1 }}</span>/5
+                        {% firstof report.rating_count rating_count "0" as card_rating_count %}<span class="text-gray-400">(<span data-rating-count>{{ card_rating_count }}</span>)</span>
                     </span>
                 </div>
             </div>
