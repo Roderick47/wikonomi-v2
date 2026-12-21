@@ -24,3 +24,9 @@ export function nextSplit(radius:number, zoom:number, maxZoom:number) {
   }
   return null
 }
+
+// A price pin represents one report. A branch pin carries its catalogue count.
+export function coverage(rows:readonly {priceCount?:number; recorded?:boolean}[]) {
+  const count=rows.reduce((total,row)=>total+(row.priceCount ?? (row.recorded===false?0:1)),0)
+  return {count, percent:Math.min(count,10)*10}
+}

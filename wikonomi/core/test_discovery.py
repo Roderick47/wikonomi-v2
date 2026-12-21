@@ -107,3 +107,22 @@ class DiscoveryTests(TestCase):
         self.assertEqual(self.client.post(url, {"name": "Changed"}).status_code, 403)
         product.refresh_from_db()
         self.assertEqual(product.name, "Tea bags 20 pack")
+
+    def test_branch_coverage_counts_distinct_local_products(self):
+        def coverage():
+            row = json.loads(self.search(mode="map").content)["items"][0]
+            location = json.loads(self.search(mode="businesses").content)["items"][0]["locations"][0]
+            self.assertEqual(row["priceCount"], location["priceCount"])
+            self.assertEqual(row["recorded"], bool(row["priceCount"]))
+            return row["priceCount"]
+
+        self.report(business_branch=self.branch, marked_for_deletion=True)
+        self.report(business_branch=self.branch, country_code="AU")
+        self.assertEqual(coverage(), 0)
+        self.report(business_branch=self.branch)
+        self.report(business_branch=self.branch)
+        self.assertEqual(coverage(), 1)
+        for i in range(9):
+            self.product = Product.objects.create(name=f"Rice {i}", slug=f"rice-{i}")
+            self.report(business_branch=self.branch)
+        self.assertEqual(coverage(), 10)

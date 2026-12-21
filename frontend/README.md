@@ -8,7 +8,7 @@ Every successful build provides the app at /v3/ and routes / there for all users
 
 ## Discovery and posting
 
-Home links to the shared map and Guides. Explore searches prices, businesses and guides together, with individual tabs for paging. Prices include historical observations. Business maps load up to 500 active, located branches per page independently of the list. Green dots indicate no visible reports assigned to that branch. Open a cluster to separate nearby dots, then choose a branch to report a price. The list remains available if tiles fail. Map tiles come from OpenStreetMap.
+Home links to the shared map and Guides. Explore searches prices, businesses and guides together, with individual tabs for paging. Prices include historical observations. Business maps load up to 500 active, located branches per page independently of the list. Dark grey means zero priced products. Each distinct priced product adds 10% green up to ten. Groups sum these branch counts. The number inside a group counts locations. On the Prices tab, each mapped report contributes one. Open a cluster to separate nearby dots, then choose a branch to report a price. The list remains available if tiles fail. Map tiles come from OpenStreetMap.
 
 The price form supports saved branches, GPS or manual map selection, photos, tags and categories. Product creators and staff can edit product metadata. Authentication, business forms, bulk import, guide editing and public detail pages use Django sessions and server validation. Test login return URLs, country changes, same-location shops, first-price submission and offline recovery. Run core.test_rollout, core.test_discovery, core.test_storefront and core.test_v3 against the built app.
 
