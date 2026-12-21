@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
+import { mapGroups, nextSplit } from './mapGroups'
 import 'leaflet/dist/leaflet.css'
 import { postLink, type Pin } from './Discovery'
 
@@ -36,24 +37,21 @@ export default function LocationMap({pins,selected}:{pins:Pin[];selected?:Pin}) 
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19
     }).on('tileerror',()=>fail(true)).addTo(map)
     if(selected) {
-      map.setView(selected.point,16)
+      map.setView(selected.point,map.getMaxZoom())
       element.current?.scrollIntoView({block:'center'})
     } else map.fitBounds(pins.map(p=>p.point),{padding:[42,42],maxZoom:15})
     const layer=L.layerGroup().addTo(map)
     let expanded:Pin|undefined=selected
     function draw(open?:Pin) {
       layer.clearLayers()
-      const groups:{center:L.Point;rows:Pin[]}[]=[]
-      for(const pin of pins){
-        const center=map.latLngToLayerPoint(pin.point)
-        const group=groups.find(g=>g.center.distanceTo(center)<24)
-        if(group) group.rows.push(pin)
-        else groups.push({center,rows:[pin]})
-      }
-      for(const {center,rows} of groups){
-        const active=rows.some(p=>p.id===expanded?.id)
-        const spread=rows.length>1 && (active || (rows.length<=8 && map.getZoom()>=14))
+      const zoom=map.getZoom()
+      const groups=mapGroups(pins,p=>map.project(p.point,zoom))
+      for(const {rows,radius} of groups){
         const first=rows[0]
+        const center=map.latLngToLayerPoint(first.point)
+        const active=rows.some(p=>p.id===expanded?.id)
+        const split=nextSplit(radius,zoom,map.getMaxZoom())
+        const spread=rows.length>1 && split===null && active
         const visible=spread?rows:[first]
         visible.forEach((pin,i)=>{
           const cluster=!spread && rows.length>1
@@ -62,15 +60,21 @@ export default function LocationMap({pins,selected}:{pins:Pin[];selected?:Pin}) 
           const angle=2*Math.PI*(i-start)/Math.min(8*ring,rows.length-start)-Math.PI/2
           const pos=spread?map.layerPointToLatLng(center.add([36*ring*Math.cos(angle),36*ring*Math.sin(angle)])):pin.point
           if(spread) L.polyline([first.point,pos],{interactive:false,color:'#624aa5',weight:1,opacity:0.6}).addTo(layer)
-          const label=cluster?rows.length+' locations. Expand':pin.title+' '+(pin.branch||'')
+          const label=cluster?rows.length+' locations. '+(split===null?'Expand':'Zoom in'):pin.title+' '+(pin.branch||'')
           const empty=cluster?rows.every(p=>p.recorded===false):pin.recorded===false
           const icon=L.divIcon({className:'wk-dot'+(empty?' wk-empty':'')+(spread?' wk-orbit':''),
             iconSize:[26,26],html:'<span>'+(cluster?rows.length:'')+'</span>'})
           const marker=L.marker(pos,{icon,title:label,riseOnHover:true,zIndexOffset:active?1000:0}).addTo(layer)
           marker.getElement()?.setAttribute('aria-label',label)
           if(cluster) marker.on('click',()=>{
+            if(split!==null){
+              map.setView(first.point,split,{animate:false})
+              return
+            }
+            // An inseparable group can still be clicked from a national view.
+            // Recenter at street level before laying out the individual dots.
+            map.setView(first.point,map.getMaxZoom(),{animate:false})
             expanded=first
-            map.panTo(first.point,{animate:false})
             draw()
           })
           else {

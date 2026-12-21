@@ -103,7 +103,7 @@
 
 {% block content %}
 {% static 'img/default-profile.svg' as default_profile_picture_url %}
-<div class="max-w-7xl mx-auto mt-8 px-4 sm:px-6 lg:px-8">
+<div class="wk-detail wk-price_report">
 {% url 'edit_price_report' report.pk as shortcut_edit_url %}
 {% url 'duplicate_price_report' report.pk as shortcut_duplicate_url %}
 {% url 'mark_for_deletion' report.pk as shortcut_mark_delete_url %}
@@ -112,9 +112,9 @@
 {% include "includes/_detail_shortcuts.html" with shortcut_label='Price detail' shortcut_title=report.product.name shortcut_meta=report.price shortcut_meta_prefix=report.currency shortcut_rating_target='price-report' shortcut_object_id=report.id shortcut_comment_content_type_id=comment_content_type_id shortcut_edit_url=shortcut_edit_url shortcut_duplicate_url=shortcut_duplicate_url shortcut_inline_edit=True shortcut_mark_delete_url=shortcut_mark_delete_url shortcut_marked_for_deletion=report.marked_for_deletion shortcut_share_url=share_url shortcut_share_title=share_title shortcut_share_text=share_text %}
 {% endwith %}
     <div class="mb-4">
-        <a href="{% url 'home' %}" class="text-brand-blueDark hover:text-brand-blueDark/80 flex items-center font-medium">
+        <a href="/v3/#/explore?mode=prices" class="text-brand-blueDark hover:text-brand-blueDark/80 flex items-center font-medium">
             <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-            Back to feed
+            Explore prices
         </a>
     </div>
 
@@ -144,7 +144,11 @@
             </button>
         </div>
     </div>
-    <div id="price-hero-expanded" class="mb-8">
+    <div id="price-hero-expanded" class="mb-5">
+        <div class="wk-detail-heading">
+          <h1>Price report</h1>
+          <a class="wk-back" href="/v3/#/product/{{ report.product_id }}">Compare stores →</a>
+        </div>
         {% include "includes/_price_report_card.html" with report=report price_card_static=True price_card_editable=True price_card_show_detail_actions=True average_rating=average_rating rating_count=rating_count current_user_rating=current_user_rating price_card_current_user_rating=current_user_rating %}
 
         {% if report.duplicated_from %}

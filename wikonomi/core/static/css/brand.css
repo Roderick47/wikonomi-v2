@@ -195,15 +195,6 @@ textarea {
   --wk-spectrum: linear-gradient(90deg, var(--wk-green), var(--wk-blue) 50%, var(--wk-purple));
 }
 
-#site-navbar::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: var(--wk-spectrum);
-  pointer-events: none;
-}
-
 .wk-spectrum-edge {
   position: relative;
   overflow: hidden;
