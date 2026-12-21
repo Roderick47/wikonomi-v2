@@ -1,0 +1,26 @@
+<details class="wk-branch" {% if form.branch_name.errors or form.branch_lat.errors or form.branch_lng.errors or form.branch_address.errors or form.non_field_errors or form.branch_name.value %}open{% endif %}>
+  <summary>Add a branch to the map (optional)</summary>
+  <p>Enter the public shop location. Only use GPS while at the shop.</p>
+  {{ form.non_field_errors }}
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <label>{{ form.branch_name.label }}{{ form.branch_name }}{{ form.branch_name.errors }}</label>
+    <label>{{ form.branch_address.label }}{{ form.branch_address }}{{ form.branch_address.errors }}</label>
+    <label>{{ form.branch_lat.label }}{{ form.branch_lat }}{{ form.branch_lat.errors }}</label>
+    <label>{{ form.branch_lng.label }}{{ form.branch_lng }}{{ form.branch_lng.errors }}</label>
+  </div>
+  <button type="button" id="wk-locate-shop">Use my location</button>
+  <span role="status" id="wk-location-status"></span>
+</details>
+<script>
+document.getElementById('wk-locate-shop').onclick = function () {
+  const status = document.getElementById('wk-location-status')
+  const fail = () => status.textContent = 'GPS unavailable. Enter coordinates manually.'
+  if (!navigator.geolocation) return fail()
+  status.textContent = 'Locating…'
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    document.getElementById('id_branch_lat').value = coords.latitude.toFixed(6)
+    document.getElementById('id_branch_lng').value = coords.longitude.toFixed(6)
+    status.textContent = 'Check the coordinates before saving.'
+  }, fail, {timeout:10000})
+}
+</script>

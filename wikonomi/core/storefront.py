@@ -54,6 +54,13 @@ def catalogue(request, kind, pk):
                 "url": reverse("product_detail", args=[pk]), "locations": []}
         image = obj.display_image
 
+    user = getattr(request, "user", None)
+    if user and user.is_authenticated:
+        if kind == "store":
+            info["editUrl"] = reverse("business_edit", args=[pk])
+        elif user.is_staff or obj.created_by_id == user.pk:
+            info["editUrl"] = reverse("edit_product", args=[pk])
+
     # A previous lower observation must never replace the newest report at a branch.
     latest = reports.annotate(position=Window(
         expression=RowNumber(),
@@ -118,7 +125,7 @@ class SubmitPrice(PriceReportCreateView):
             if branch.latitude is not None and branch.longitude is not None:
                 form.instance.latitude, form.instance.longitude = branch.latitude, branch.longitude
             elif form.instance.latitude is None or form.instance.longitude is None:
-                form.add_error(None, "Set a location for this branch or use the full form.")
+                form.add_error(None, "Choose the branch location on the map or use GPS.")
                 return False
             return True
         return super()._apply_business_default_location(form, business)

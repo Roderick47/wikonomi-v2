@@ -14,6 +14,9 @@ class Command(BaseCommand):
         manifest = json.loads((source / "manifest.json").read_text())
         if "src/shell.tsx" not in manifest:
             raise CommandError("No V3 shell entry")
+        for name in ("server.css", "leaflet/leaflet.js", "leaflet/leaflet.css", "leaflet/images/marker-icon.png"):
+            if not (output / name).is_file():
+                raise CommandError(f"Missing server page asset: {name}")
         for entry in manifest.values():
             for name in [entry["file"], *entry.get("css", []), *entry.get("assets", [])]:
                 for suffix in (("", ".br", ".gz") if name.endswith((".css", ".js")) else ("",)):

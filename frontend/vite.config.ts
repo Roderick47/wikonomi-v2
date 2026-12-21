@@ -8,6 +8,6 @@ export default defineConfig(({ mode }) => ({
     outDir: '../wikonomi/core/static/v3',
     emptyOutDir: true,
     manifest: 'manifest.json',
-    rollupOptions: { input: 'src/shell.tsx' },
+    rollupOptions: { input: ['src/shell.tsx','server.css'] },
   } : {},
 }))

@@ -13,7 +13,7 @@ export function ToolsPage({csrf,market}:{csrf:string;market:string}) {
     }).then(set).catch(()=>{if(!controller.signal.aborted)fail(true)})
     return ()=>controller.abort()
   },[])
-  if(error) return <a className="control" href="/?classic=1">Tools unavailable · Open classic</a>
+  if(error) return <a className="control" href="#/">Tools unavailable · Return home</a>
   if(!data) return <p role="status">Loading tools…</p>
   return <>
     <h1 className="text-3xl font-bold">More tools</h1>
@@ -28,7 +28,6 @@ export function ToolsPage({csrf,market}:{csrf:string;market:string}) {
       </label>
       <button className="control text-brand">Update country</button>
     </form>
-    <p className="text-sm text-muted">These tools open in classic Wikonomi.</p>
     {Object.entries(data.links).map(([label,url])=>
       <a key={label} href={url} className="card p-4 font-bold text-brand">{label}</a>)}
   </>

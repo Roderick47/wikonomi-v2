@@ -166,6 +166,34 @@ class PriceReportForm(forms.ModelForm):
             self.fields['category'].initial = self.instance.subcategory.category
 
 class BusinessForm(forms.ModelForm):
+    branch_name = forms.CharField(required=False, max_length=255, label="Branch or suburb")
+    branch_address = forms.CharField(required=False, max_length=500, label="Street address")
+    branch_lat = forms.FloatField(required=False, min_value=-90, max_value=90, label="Latitude")
+    branch_lng = forms.FloatField(required=False, min_value=-180, max_value=180, label="Longitude")
+
+    def clean(self):
+        data = super().clean()
+        lat, lng = data.get("branch_lat"), data.get("branch_lng")
+        if (lat is None) != (lng is None):
+            raise forms.ValidationError("Enter both latitude and longitude or leave both blank.")
+        if (data.get("branch_address") or lat is not None) and not data.get("branch_name"):
+            self.add_error("branch_name", "Enter a branch name or suburb.")
+        if data.get("branch_name") and self.instance.pk and self.instance.branches.filter(
+                name__iexact=data["branch_name"], country_code=self.instance.country_code).exists():
+            self.add_error("branch_name", "This branch already exists.")
+        return data
+
+    def save_branch(self, user):
+        from uuid import uuid4
+        data = self.cleaned_data
+        if data.get("branch_name"):
+            self.instance.branches.create(
+                name=data["branch_name"], address=data["branch_address"], slug=uuid4().hex,
+                country_code=self.instance.country_code, latitude=data["branch_lat"], longitude=data["branch_lng"],
+                created_by=user if user.is_authenticated else None,
+                is_main_branch=not self.instance.branches.filter(is_active=True).exists(),
+            )
+
     business_category = forms.ModelChoiceField(
         queryset=BusinessCategory.objects.all(),
         required=False,
@@ -257,7 +285,7 @@ class PriceReportCreateView(CreateView):
             form.add_error(None, 'Choose no more than 5 photos per price.')
             return False
 
-        image_field = forms.ImageField(required=False)
+        image_field = forms.ImageField(required=False, error_messages={"invalid_image": "One of the photos could not be read as an image."})
         allowed_types = {'image/jpeg', 'image/png', 'image/webp'}
         allowed_formats = {'JPEG', 'PNG', 'WEBP'}
         for photo in photos:
@@ -1147,6 +1175,7 @@ class BusinessEditView(UpdateView):
     def get_success_url(self):
         return reverse_lazy('business_detail', kwargs={'pk': self.object.pk})
     
+    @transaction.atomic
     def form_valid(self, form):
         clear_image = self.request.POST.get('clear_image')
         if clear_image in ('1', 'true', 'True', 'on') and 'image' not in self.request.FILES:
@@ -1155,7 +1184,9 @@ class BusinessEditView(UpdateView):
             form.instance.image = None
 
         messages.success(self.request, 'Business updated successfully!')
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        form.save_branch(self.request.user)
+        return response
 
 business_edit = BusinessEditView.as_view()
 
@@ -1237,6 +1268,17 @@ def edit_price_report(request, pk):
     
     if request.method == 'POST':
         form = PriceReportForm(request.POST, request.FILES, instance=report)
+        form.is_valid()
+        branch = None
+        branch_name = request.POST.get("business_location", "").strip()
+        if branch_name:
+            from .models import BusinessBranch
+            branch = BusinessBranch.objects.filter(
+                name__iexact=branch_name, is_active=True, country_code=report.country_code,
+                canonical_business__name__iexact=request.POST.get("business_name", "").strip(),
+            ).select_related("canonical_business").first()
+            if not branch:
+                form.add_error(None, "Choose a branch for this business or clear the branch field.")
         if form.is_valid():
             # Store old values from the database because ModelForm validation mutates the instance.
             old_report = PriceReport.objects.get(pk=report.pk)
@@ -1291,6 +1333,9 @@ def edit_price_report(request, pk):
                 # If the field is submitted but empty, the user wants to remove the business
                 updated_report.business = None
             
+            if old_report.business_id != updated_report.business_id or "business_location" in request.POST:
+                updated_report.business_branch = branch
+
             # Handle multiple photo uploads
             from .models import PriceReportPhoto
 
@@ -1364,6 +1409,9 @@ def edit_price_report(request, pk):
                 updated_report.latitude = None
                 updated_report.longitude = None
             
+            if branch and branch.latitude is not None and branch.longitude is not None:
+                updated_report.latitude, updated_report.longitude = branch.latitude, branch.longitude
+
             # Save all updates
             updated_report.save()
             
@@ -1393,8 +1441,8 @@ def edit_price_report(request, pk):
             return redirect('price_detail', pk=updated_report.pk)
         else:
             # Form is invalid, continue with the form containing errors
-            products = Product.objects.all().order_by('name')
-            businesses = Business.objects.all().order_by('name')
+            products = Product.objects.order_by('name')[:12]
+            businesses = Business.objects.filter(country_code=report.country_code).order_by('name')[:12]
             return render(request, 'price_report_edit.html', {
                 'form': form,
                 'report': report,
@@ -1405,8 +1453,8 @@ def edit_price_report(request, pk):
     else:
         # GET request - create form with existing report data
         form = PriceReportForm(instance=report)
-        products = Product.objects.all().order_by('name')
-        businesses = Business.objects.all().order_by('name')
+        products = Product.objects.order_by('name')[:12]
+        businesses = Business.objects.filter(country_code=report.country_code).order_by('name')[:12]
         return render(request, 'price_report_edit.html', {
             'form': form,
             'report': report,
@@ -2380,9 +2428,10 @@ class BusinessCreateView(CreateView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['businesses'] = Business.objects.all().order_by('name')
+        context['businesses'] = Business.objects.filter(country_code=self.request.market_country_code).order_by('name')[:12]
         return context
         
+    @transaction.atomic
     def form_valid(self, form):
         # Use business normalization service to avoid duplicates
         business_name = form.cleaned_data['name']
@@ -2407,6 +2456,7 @@ class BusinessCreateView(CreateView):
         # Save the business
         response = super().form_valid(form)
         
+        form.save_branch(self.request.user)
         return response
 
 business_create = BusinessCreateView.as_view()

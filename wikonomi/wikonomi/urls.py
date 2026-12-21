@@ -52,27 +52,28 @@ urlpatterns = [
     path('cabs/', RedirectView.as_view(pattern_name='transport_index:index', permanent=True)),
 ]
 
-if settings.WIKONOMI_V3_ENABLED:
-    from core import rollout
-    urlpatterns.insert(0, path("v3/preference/", rollout.preference, name="v3_preference"))
-    urlpatterns.insert(0, path("v3/api/tools/", rollout.tools, name="v3_tools"))
-    from core.v3 import shell
-    from core import pwa
-    from earn.alerts import alerts
-    urlpatterns.insert(0, path("v3/api/alerts/", alerts))
-    urlpatterns.insert(0, path("v3/sw.js", pwa.worker))
-    urlpatterns.insert(0, path("v3/icon-<int:size>.png", pwa.icon))
-    urlpatterns.insert(0, path("v3/manifest.webmanifest", pwa.manifest))
-    from earn.views import earn, follow
-    urlpatterns.insert(0, path("v3/api/earn/", earn, name="v3_earn"))
-    urlpatterns.insert(0, path("v3/r/<uuid:token>/", follow, name="earn_link"))
-    from core.discovery import discover
-    from core.storefront import catalogue, SubmitPrice
-    urlpatterns.insert(0, path("v3/api/store/<int:pk>/", catalogue, {"kind": "store"}, name="v3_store"))
-    urlpatterns.insert(0, path("v3/api/product/<int:pk>/", catalogue, {"kind": "product"}, name="v3_product"))
-    urlpatterns.insert(0, path("v3/api/prices/", SubmitPrice.as_view(), name="v3_submit"))
-    urlpatterns.insert(0, path("v3/api/discover/", discover, name="v3_discover"))
-    urlpatterns.insert(0, path("v3/", shell, name="v3_shell"))
+from core import rollout
+
+urlpatterns.insert(0, path("v3/api/tools/", rollout.tools, name="v3_tools"))
+from core.v3 import shell
+from core import pwa
+from earn.alerts import alerts
+urlpatterns.insert(0, path("v3/api/alerts/", alerts))
+urlpatterns.insert(0, path("v3/sw.js", pwa.worker))
+urlpatterns.insert(0, path("v3/icon-<int:size>.png", pwa.icon))
+urlpatterns.insert(0, path("v3/manifest.webmanifest", pwa.manifest))
+from earn.views import earn, follow
+urlpatterns.insert(0, path("v3/api/earn/", earn, name="v3_earn"))
+urlpatterns.insert(0, path("v3/r/<uuid:token>/", follow, name="earn_link"))
+from core.discovery import discover, suggestions, categories
+urlpatterns.append(path("v3/api/categories/", categories))
+urlpatterns.append(path("v3/api/suggest/", suggestions, name="v3_suggest"))
+from core.storefront import catalogue, SubmitPrice
+urlpatterns.insert(0, path("v3/api/store/<int:pk>/", catalogue, {"kind": "store"}, name="v3_store"))
+urlpatterns.insert(0, path("v3/api/product/<int:pk>/", catalogue, {"kind": "product"}, name="v3_product"))
+urlpatterns.insert(0, path("v3/api/prices/", SubmitPrice.as_view(), name="v3_submit"))
+urlpatterns.insert(0, path("v3/api/discover/", discover, name="v3_discover"))
+urlpatterns.insert(0, path("v3/", shell, name="v3_shell"))
 
 # Serve local media files during development only.
 # R2-backed media is served by the configured remote media URL/domain instead.

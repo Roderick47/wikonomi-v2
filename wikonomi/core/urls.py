@@ -1,3 +1,4 @@
+from .product_forms import product_form
 from django.conf import settings
 from . import rollout
 from django.urls import path
@@ -8,9 +9,11 @@ from . import atm_views
 urlpatterns = [
     path('api/osm-locations/', atm_views.osm_export, name='osm_export'),
     path('api/atms/', atm_views.atms, name='atm_map'),
-    path('', rollout.home if settings.WIKONOMI_V3_ENABLED else views.home, name='home'),
+    path('', rollout.home, name='home'),
     path('country/select/', choose_market, name='choose_market'),
     path('products/', product_views.product_list, name='product_list'),
+    path('products/new/', product_form, name='add_product'),
+    path('product/<int:pk>/edit/', product_form, name='edit_product'),
     path('businesses/', product_views.business_list, name='business_list'),
     path('product/<int:pk>/', product_views.product_detail, name='product_detail'),
     path('product/<int:pk>/analysis/', product_views.product_price_analysis, name='product_price_analysis'),

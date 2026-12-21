@@ -55,3 +55,55 @@ class DiscoveryTests(TestCase):
     def test_bad_requests(self):
         for params in ({"q": "x" * 121}, {"cursor": "-1"}, {"mode": "unknown"}):
             self.assertEqual(self.search(**params).status_code, 400)
+
+    def test_empty_and_overlapping_branches(self):
+        second = BusinessBranch.objects.create(canonical_business=self.store, name="Market",
+                                                slug="market", latitude=-9.47, longitude=147.18)
+        self.report(business_branch=self.branch)
+        self.report(business_branch=second, marked_for_deletion=True)
+        rows = json.loads(self.search(mode="map").content)["items"]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["point"], rows[1]["point"])
+        empty = json.loads(self.search(mode="map", empty="1").content)["items"]
+        self.assertEqual([r["id"] for r in empty], [second.pk])
+        second.is_active = False
+        second.save()
+        self.assertFalse(json.loads(self.search(mode="map", empty="1").content)["items"])
+
+    def test_guide_search(self):
+        from guides.models import Guide
+        guide = Guide.objects.create(title="Saving money", slug="saving", summary="Rice by weight",
+                                     organization=self.store)
+        Guide.objects.create(title="Rice", slug="removed", marked_for_deletion=True)
+        for term in ("rice", "Market A", "saving"):
+            rows = json.loads(self.search(mode="guides", q=term).content)["items"]
+            self.assertEqual([r["id"] for r in rows], [guide.pk])
+            self.assertEqual(rows[0]["url"], "/guides/saving/")
+
+    def test_suggestions_are_scoped(self):
+        Business.objects.create(name="Market B", slug="market-b", country_code="AU")
+        def names(kind, **params):
+            return self.client.get("/v3/api/suggest/", {"kind": kind, **params}, HTTP_CF_IPCOUNTRY="PG").json()["names"]
+        self.assertEqual(names("business", q="market"), ["Market A"])
+        self.assertEqual(names("branch", store="Market A"), ["Boroko"])
+        self.assertEqual(names("branch", store="Market B"), [])
+        self.assertEqual(names("product", q="rice"), ["Brown rice"])
+
+    def test_add_business_with_first_location(self):
+        response = self.client.post("/add-business/", {
+            "name": "Papaya bakery", "branch_name": "Town", "branch_lat": "-9.5", "branch_lng": "147.1",
+        })
+        self.assertEqual(response.status_code, 302)
+        rows = json.loads(self.search(mode="map", q="Papaya", empty="1").content)["items"]
+        self.assertEqual(rows[0]["point"], [-9.5, 147.1])
+
+    def test_product_creation_and_edit_rights(self):
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post("/products/new/", {"name": "Tea bags"}).status_code, 302)
+        product = Product.objects.get(name="Tea bags")
+        url = f"/product/{product.pk}/edit/"
+        self.assertEqual(self.client.post(url, {"name": "Tea bags 20 pack"}).status_code, 302)
+        self.client.force_login(User.objects.create_user(username="other"))
+        self.assertEqual(self.client.post(url, {"name": "Changed"}).status_code, 403)
+        product.refresh_from_db()
+        self.assertEqual(product.name, "Tea bags 20 pack")

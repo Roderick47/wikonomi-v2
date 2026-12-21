@@ -78,7 +78,10 @@ def user_login(request):
             return redirect('home')
     else:
         form = AuthenticationForm()
-    return render(request, 'users/login.html', {'form': form})
+    next_url = request.POST.get('next') or request.GET.get('next', '')
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts=[request.get_host()], require_https=request.is_secure()):
+        next_url = ''
+    return render(request, 'users/login.html', {'form': form, 'next': next_url})
 
 def get_analytics_dashboard_url(user):
     """Return the analytics dashboard URL name available to this user, if any."""

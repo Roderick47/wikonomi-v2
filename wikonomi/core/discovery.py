@@ -1,11 +1,12 @@
-"""Read-only discovery for the opt-in React interface."""
+"""Read-only discovery for the Wikonomi interface."""
 from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from .models import Business, BusinessBranch, PriceReport
+from guides.models import Guide
+from .models import Business, BusinessBranch, PriceReport, Product
 
 PAGE_SIZE = 24
 
@@ -43,15 +44,22 @@ def price_item(report):
     }
 
 
+def local_branches(code):
+    visible = prices(code, "").filter(business_branch_id=OuterRef("pk"))
+    return BusinessBranch.objects.filter(country_code=code, is_active=True).annotate(
+        recorded=Exists(visible)
+    )
+
+
 def businesses(code, term):
-    branches = BusinessBranch.objects.filter(country_code=code, is_active=True)
+    branches = local_branches(code)
     local = branches.filter(canonical_business_id=OuterRef("pk"))
     stores = Business.objects.filter(Q(country_code=code) | Exists(local))
     if term:
         match = Q(name__icontains=term) | Q(address__icontains=term)
         stores = stores.filter(Q(name__icontains=term) | Exists(local.filter(match)))
         branches = branches.filter(Q(canonical_business__name__icontains=term) | match)
-    return stores.prefetch_related(Prefetch(
+    return stores.annotate(recorded=Exists(prices(code, "").filter(business_id=OuterRef("pk")))).prefetch_related(Prefetch(
         "branches", queryset=branches.order_by("-is_main_branch", "pk"), to_attr="locations"
     ))
 
@@ -59,9 +67,58 @@ def businesses(code, term):
 def business_item(store):
     return {
         "id": store.pk, "title": store.name, "url": reverse("business_detail", args=[store.pk]),
-        "locations": [{"name": branch.name, "address": branch.address, "point": point(branch)}
+        "recorded": store.recorded,
+        "locations": [{"id": branch.pk, "recorded": branch.recorded, "name": branch.name, "address": branch.address, "point": point(branch)}
                       for branch in store.locations],
     }
+
+
+def guides(code, term):
+    rows = Guide.objects.filter(marked_for_deletion=False).filter(
+        Q(organization=None) | Q(organization__in=businesses(code, "").values("pk"))
+    ).select_related("category", "organization")
+    if term:
+        rows = rows.filter(Q(title__icontains=term) | Q(summary__icontains=term)
+                           | Q(organization__name__icontains=term) | Q(category__name__icontains=term))
+    return rows
+
+
+def guide_item(row):
+    return {"id": row.pk, "title": row.title, "summary": row.summary[:240],
+            "detail": " · ".join(x.name for x in (row.organization, row.category) if x),
+            "url": reverse("guides:detail", args=[row.slug])}
+
+
+def map_rows(code, term):
+    rows = local_branches(code).filter(latitude__range=(-90, 90), longitude__range=(-180, 180))
+    if term:
+        rows = rows.filter(Q(canonical_business__name__icontains=term)
+                           | Q(name__icontains=term) | Q(address__icontains=term))
+    return rows.select_related("canonical_business").only(
+        "canonical_business__name", "name", "latitude", "longitude", "address")
+
+
+def map_item(row):
+    return {"id": row.pk, "store": row.canonical_business_id, "title": row.canonical_business.name,
+            "branch": row.name, "address": row.address, "recorded": row.recorded, "point": point(row)}
+
+
+@never_cache
+@require_safe
+def suggestions(request):
+    kind = request.GET.get("kind")
+    term = request.GET.get("q", "").strip()[:255]
+    code = request.market_country_code
+    if kind == "business":
+        rows = Business.objects.filter(country_code=code)
+    elif kind == "branch":
+        rows = local_branches(code).filter(canonical_business__name__iexact=request.GET.get("store", "")[:255])
+    elif kind == "product":
+        rows = Product.objects.all()
+    else:
+        return JsonResponse({"error": "Unknown field"}, status=400)
+    names = rows.filter(name__icontains=term).order_by("name").values_list("name", flat=True).distinct()[:12]
+    return JsonResponse({"names": list(names)})
 
 
 @never_cache
@@ -75,10 +132,14 @@ def discover(request):
             raise ValueError
     except ValueError:
         return JsonResponse({"error": "Invalid cursor"}, status=400)
-    if mode not in ("prices", "businesses") or len(term) > 120:
+    if mode not in ("prices", "businesses", "guides", "map") or len(term) > 120:
         return JsonResponse({"error": "Invalid search"}, status=400)
     code = request.market_country_code
-    query, serialize = (prices, price_item) if mode == "prices" else (businesses, business_item)
+    query, serialize = {
+        "prices": (prices, price_item), "businesses": (businesses, business_item),
+        "guides": (guides, guide_item), "map": (map_rows, map_item),
+    }[mode]
+    limit = 500 if mode == "map" else PAGE_SIZE
     rows = query(code, term).order_by("-pk")
     if mode == "prices":
         rows = rows.only(
@@ -86,12 +147,24 @@ def discover(request):
             "business_branch__is_active", "price", "currency", "latitude", "longitude",
             "country_code", "updated_at", "observed_at",
         )
-    else:
+    elif mode == "businesses":
         rows = rows.only("name")
+    elif mode == "map" and request.GET.get("empty") == "1":
+        rows = rows.filter(recorded=False)
     if cursor is not None:
         rows = rows.filter(pk__lt=cursor)
-    batch = list(rows[:PAGE_SIZE + 1])
+    batch = list(rows[:limit + 1])
     return JsonResponse({
-        "items": [serialize(row) for row in batch[:PAGE_SIZE]],
-        "next": batch[PAGE_SIZE - 1].pk if len(batch) > PAGE_SIZE else None,
+        "items": [serialize(row) for row in batch[:limit]],
+        "next": batch[limit - 1].pk if len(batch) > limit else None,
     })
+
+
+@require_safe
+def categories(request):
+    from categories.models import Category
+    return JsonResponse({"categories": [
+        {"id": row.pk, "name": row.name, "children": [
+            {"id": sub.pk, "name": sub.name} for sub in row.subcategories.all()
+        ]} for row in Category.objects.prefetch_related("subcategories")
+    ]})

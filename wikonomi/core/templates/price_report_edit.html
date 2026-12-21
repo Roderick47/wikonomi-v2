@@ -16,12 +16,13 @@
             
             <form method="post" enctype="multipart/form-data" data-wk-validate data-form-kind="price">
                 {% csrf_token %}
+                {% if form.errors %}<div role="alert" class="text-red-700">{{ form.errors }}</div>{% endif %}
                 
                 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                     <div class="sm:col-span-2">
                         <label for="product_search" class="block text-sm font-medium text-gray-700">Product</label>
                         <div class="mt-1 flex rounded-md shadow-sm">
-                            <input type="text" name="product_name" id="product_search" value="{{ report.product.name }}" list="product_list" maxlength="255" class="flex-1 min-w-0 block w-full px-3 py-2 rounded-md focus:ring-brand-purple/50 focus:border-brand-blue sm:text-sm border-gray-300" placeholder="Type a product name..." required>
+                            <input type="text" name="product_name" id="product_search" value="{% if form.is_bound %}{{ request.POST.product_name }}{% else %}{{ report.product.name }}{% endif %}" list="product_list" maxlength="255" class="flex-1 min-w-0 block w-full px-3 py-2 rounded-md focus:ring-brand-purple/50 focus:border-brand-blue sm:text-sm border-gray-300" placeholder="Type a product name..." required>
                             <datalist id="product_list">
                                 {% for product in products %}
                                     <option value="{{ product.name }}"></option>
@@ -34,7 +35,7 @@
                     <div class="sm:col-span-2">
                         <label for="business_search" class="block text-sm font-medium text-gray-700">Business</label>
                         <div class="mt-1 flex rounded-md shadow-sm">
-                            <input type="text" name="business_name" id="business_search" value="{% if report.business %}{{ report.business.name }}{% endif %}" list="business_list" maxlength="255" class="flex-1 min-w-0 block w-full px-3 py-2 rounded-md focus:ring-brand-purple/50 focus:border-brand-blue sm:text-sm border-gray-300" placeholder="Type a business name...">
+                            <input type="text" name="business_name" id="business_search" value="{% if form.is_bound %}{{ request.POST.business_name }}{% elif report.business %}{{ report.business.name }}{% endif %}" list="business_list" maxlength="255" class="flex-1 min-w-0 block w-full px-3 py-2 rounded-md focus:ring-brand-purple/50 focus:border-brand-blue sm:text-sm border-gray-300" placeholder="Type a business name...">
                             <datalist id="business_list">
                                 {% for business in businesses %}
                                     <option value="{{ business.name }}"></option>
@@ -44,6 +45,9 @@
                         <p class="mt-2 text-sm text-gray-500">Edit business name or select an existing business where you found this price.</p>
                     </div>
                     
+                    <label class="sm:col-span-2">Branch (optional)
+                        <input type="text" name="business_location" maxlength="255" value="{% if form.is_bound %}{{ request.POST.business_location }}{% else %}{{ report.business_branch.name|default:'' }}{% endif %}">
+                    </label>
                     <div>
                         <label for="id_category" class="block text-sm font-medium text-gray-700">Category</label>
                         <div class="mt-1">

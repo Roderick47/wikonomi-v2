@@ -220,10 +220,6 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 WHITENOISE_IMMUTABLE_FILE_TEST = r'^/static/v3/assets/[\w.-]+-[\w-]{8,}\.(?:js|css|woff2)$'
-WIKONOMI_V3_ENABLED = (
-    os.environ.get('WIKONOMI_V3', '1') == '1'
-    and (BASE_DIR / 'core/static/v3/manifest.json').is_file()
-)
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 MEDIA_ROOT = os.environ.get('MEDIA_ROOT', '/var/data/media')
 

@@ -41,3 +41,25 @@
   font-display: swap;
   src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2");
 }
+
+.wk-map { background:#eef1f6; font-family:inherit; }
+.wk-map .leaflet-tile-pane { filter:saturate(.45) brightness(1.03); }
+.wk-map .wk-dot { display:grid; place-items:center; }
+.wk-dot span {
+  display:grid; place-items:center; min-width:14px; min-height:14px;
+  background:#4b2798; color:white; border:2px solid white; border-radius:99px;
+  box-shadow:0 0 0 4px #4b27981a,0 2px 5px #18244245;
+  font:bold 11px/1.5 system-ui;
+}
+.wk-dot span:not(:empty) { min-width:24px; padding:2px 4px; }
+.wk-empty span { background:#147448; box-shadow:0 0 0 4px #14744825,0 2px 5px #18244245; }
+.wk-dot:is(:hover,:focus) span { scale:1.2; }
+.wk-popup { display:grid; gap:6px; font-size:14px; overflow-wrap:anywhere; }
+.wk-popup a { color:#4b2798; font-weight:bold; padding:5px 0; }
+.wk-popup .wk-record { color:white; background:#17683f; text-align:center; padding:10px; border-radius:10px; }
+@media (prefers-reduced-motion:no-preference) {
+  .wk-orbit span { animation:float-dot 2.8s ease-in-out infinite alternate; }
+  .wk-orbit:nth-child(even) span { animation-delay:-2s; }
+  @keyframes float-dot { from { translate:0 -2px; } to { translate:0 2px; } }
+  .wk-popup { animation:enter .16s ease-out; }
+}

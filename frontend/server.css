@@ -1,0 +1,16 @@
+@import "tailwindcss" source(none);
+@config "./server-theme.cjs";
+@source "../wikonomi/**/templates/**/*.html";
+@source "../wikonomi/core/static/js/**/*.js";
+@source "../wikonomi/**/forms.py";
+@font-face {
+  font-family:"Space Grotesk";
+  font-style:normal;
+  font-weight:300 700;
+  font-display:swap;
+  src:url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2");
+}
+@layer base {
+  *,::before,::after { border-color:#e5e7eb; }
+  button,summary { cursor:pointer; }
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 const config = JSON.parse(document.getElementById('wk-config')!.textContent!)
 export const offlineShell = Boolean(config.offline)
-const fields = ['product_name','business_name','price','business_location','notes']
+const fields = ['product_name','business_name','price','business_location','notes','tags','category','subcategory']
 type Draft = {token:string; updated:number; market:string; currency:string; photos:File[]
   values:Record<string,string>; latitude?:number; longitude?:number}
 
@@ -79,7 +79,7 @@ export function useDrafts() {
       d.photos.forEach(f=>files.items.add(f))
       const input=form.elements.namedItem('photos') as HTMLInputElement
       input.files=files.files
-      for(const name of fields) (form.elements.namedItem(name) as HTMLInputElement).value=d.values[name]
+      for(const name of fields.filter(f=>f!=='category' && f!=='subcategory')) (form.elements.namedItem(name) as HTMLInputElement).value=d.values[name] || ''
       choose(d)
       status('Draft restored. Confirm the store, date, location and price before submitting.')
       return true
