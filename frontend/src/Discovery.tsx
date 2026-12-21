@@ -8,9 +8,9 @@ type Point = [number, number]
 type Item = { id: number; title: string; url: string } & (
   { price: string; productId: number; businessId: number | null; point: Point | null; detail: string; date: string; stale: boolean } |
   { summary: string; detail: string } |
-  { recorded:boolean; locations: { id:number; recorded:boolean; name: string; address: string | null; point: Point | null }[] }
+  { recorded:boolean; locations: { id:number; priceCount:number; recorded:boolean; name: string; address: string | null; point: Point | null }[] }
 )
-export type Pin = { id:number; point:Point; title:string; store?:number; branch?:string; address?:string; recorded?:boolean; url?:string }
+export type Pin = { id:number; point:Point; title:string; store?:number; branch?:string; address?:string; recorded?:boolean; priceCount?:number; url?:string }
 export const postLink = (store:string, branch='') => '#/post?' + new URLSearchParams({store,branch})
 const sections = {prices:Tag, businesses:Store, guides:BookOpen}
 
@@ -98,8 +98,12 @@ function MapResults({url,prices,selected}:{url:string; prices:boolean; selected?
     {pins.length>0 ? <Suspense fallback={<p>Loading map…</p>}><LocationMap pins={pins} selected={selected}/></Suspense> :
       !more && <p className="p-2">No mapped locations for this search.</p>}
     <div className="flex flex-wrap items-center gap-3 px-2 py-1 text-muted">
-      <span>● {pins.length} mapped {prices?'prices':'branches'}</span>
-      {!prices && <span className="text-positive">● Needs a first price</span>}
+      <span>{pins.length} mapped {prices?'prices':'branches'}</span>
+      <div className="wk-key" aria-label="Price count">
+        {!prices && <span><i aria-hidden="true"/>No prices</span>}
+        <span><i className="wk-partial" aria-hidden="true"/>1–9 prices</span>
+        <span><i className="wk-full" aria-hidden="true"/>10+ prices</span>
+      </div>
     </div>
     {more}
   </div>

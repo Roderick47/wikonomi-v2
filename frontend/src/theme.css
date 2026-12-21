@@ -45,14 +45,22 @@
 .wk-map { background:#eef1f6; font-family:inherit; }
 .wk-map .leaflet-tile-pane { filter:saturate(.45) brightness(1.03); }
 .wk-map .wk-dot { display:grid; place-items:center; }
+.wk-key { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; }
+.wk-key span { display:inline-flex; align-items:center; gap:5px; }
+.wk-key i,.wk-dot span {
+  background:conic-gradient(#087553 var(--wk-fill,0%),#374151 0);
+  border-radius:99px;
+}
+.wk-key i { width:13px; height:13px; }
+.wk-key .wk-partial { --wk-fill:50%; }
+.wk-key .wk-full { --wk-fill:100%; }
 .wk-dot span {
-  display:grid; place-items:center; min-width:14px; min-height:14px;
-  background:#4b2798; color:white; border:2px solid white; border-radius:99px;
-  box-shadow:0 0 0 4px #4b27981a,0 2px 5px #18244245;
+  display:grid; place-items:center; min-width:17px; min-height:17px;
+  color:white; border:2px solid white;
+  box-shadow:0 0 0 3px #18244215,0 2px 5px #18244245;
   font:bold 11px/1.5 system-ui;
 }
 .wk-dot span:not(:empty) { min-width:24px; padding:2px 4px; }
-.wk-empty span { background:#147448; box-shadow:0 0 0 4px #14744825,0 2px 5px #18244245; }
 .wk-dot:is(:hover,:focus) span { scale:1.2; }
 .wk-popup { display:grid; gap:6px; font-size:14px; overflow-wrap:anywhere; }
 .wk-popup a { color:#4b2798; font-weight:bold; padding:5px 0; }

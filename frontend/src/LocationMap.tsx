@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { mapGroups, nextSplit } from './mapGroups'
+import { coverage, mapGroups, nextSplit } from './mapGroups'
 import 'leaflet/dist/leaflet.css'
 import { postLink, type Pin } from './Discovery'
 
@@ -18,6 +18,11 @@ function details(pin:Pin) {
   link.textContent=pin.store?'View business →':'View price →'
   box.append(link)
   if(pin.store){
+    if(pin.priceCount!==undefined){
+      const summary=document.createElement('span')
+      summary.textContent=pin.priceCount===0?'No prices yet':pin.priceCount+' priced product'+(pin.priceCount===1?'':'s')
+      box.append(summary)
+    }
     const record=document.createElement('a')
     record.href=postLink(pin.title,pin.branch)
     record.textContent=pin.recorded?'Record a price':'+ Record first price'
@@ -60,10 +65,16 @@ export default function LocationMap({pins,selected}:{pins:Pin[];selected?:Pin}) 
           const angle=2*Math.PI*(i-start)/Math.min(8*ring,rows.length-start)-Math.PI/2
           const pos=spread?map.layerPointToLatLng(center.add([36*ring*Math.cos(angle),36*ring*Math.sin(angle)])):pin.point
           if(spread) L.polyline([first.point,pos],{interactive:false,color:'#624aa5',weight:1,opacity:0.6}).addTo(layer)
-          const label=cluster?rows.length+' locations. '+(split===null?'Expand':'Zoom in'):pin.title+' '+(pin.branch||'')
-          const empty=cluster?rows.every(p=>p.recorded===false):pin.recorded===false
-          const icon=L.divIcon({className:'wk-dot'+(empty?' wk-empty':'')+(spread?' wk-orbit':''),
-            iconSize:[26,26],html:'<span>'+(cluster?rows.length:'')+'</span>'})
+          const {count,percent}=coverage(cluster?rows:[pin])
+          const prices=count+' price'+(count===1?'':'s')
+          const label=cluster
+            ? rows.length+' locations, '+prices+'. '+(split===null?'Expand':'Zoom in')
+            : [pin.title,pin.branch,pin.store?prices:null].filter(Boolean).join(' · ')
+          const badge=document.createElement('span')
+          badge.style.setProperty('--wk-fill',percent+'%')
+          if(cluster) badge.textContent=String(rows.length)
+          const icon=L.divIcon({className:'wk-dot'+(spread?' wk-orbit':''),
+            iconSize:[26,26],html:badge})
           const marker=L.marker(pos,{icon,title:label,riseOnHover:true,zIndexOffset:active?1000:0}).addTo(layer)
           marker.getElement()?.setAttribute('aria-label',label)
           if(cluster) marker.on('click',()=>{

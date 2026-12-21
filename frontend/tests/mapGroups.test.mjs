@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mapGroups,nextSplit} from '../src/mapGroups.ts'
+import {mapGroups,nextSplit,coverage} from '../src/mapGroups.ts'
 
 test('153 results drill down through districts and branches before fanning out',()=>{
   const pins=Array.from({length:153},(_,i)=>({x:i<100?0:9,y:i<50?0:1}))
@@ -22,4 +22,18 @@ test('only groups inseparable at maximum zoom may spread',()=>{
   assert.equal(nextSplit(0,5,19),null)
   assert.equal(nextSplit(25,19,19),null)
   assert.equal(nextSplit(1,14,19),19)
+})
+
+test('branch colour reflects priced products and caps at ten',()=>{
+  for(const [priceCount,percent] of [[0,0],[1,10],[5,50],[9,90],[10,100],[18,100]]){
+    assert.deepEqual(coverage([{priceCount}]),{count:priceCount,percent})
+  }
+})
+
+test('empty, mixed and fully coloured groups use the same scale',()=>{
+  const group=(...counts)=>coverage(counts.map(priceCount=>({priceCount})))
+  assert.equal(group(...Array(153).fill(0)).percent,0)
+  assert.deepEqual(group(0,2,4),{count:6,percent:60})
+  assert.deepEqual(group(0,6,7),{count:13,percent:100})
+  assert.equal(coverage([{},{}]).percent,20)
 })

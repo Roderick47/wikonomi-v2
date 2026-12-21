@@ -1,5 +1,6 @@
 """Read-only discovery for the Wikonomi interface."""
-from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -46,8 +47,12 @@ def price_item(report):
 
 def local_branches(code):
     visible = prices(code, "").filter(business_branch_id=OuterRef("pk"))
+    # Price history should not make one product look like a full catalogue.
+    counts = visible.order_by().values("business_branch_id").annotate(
+        total=Count("product_id", distinct=True)
+    ).values("total")
     return BusinessBranch.objects.filter(country_code=code, is_active=True).annotate(
-        recorded=Exists(visible)
+        price_count=Coalesce(Subquery(counts), 0)
     )
 
 
@@ -68,7 +73,7 @@ def business_item(store):
     return {
         "id": store.pk, "title": store.name, "url": reverse("business_detail", args=[store.pk]),
         "recorded": store.recorded,
-        "locations": [{"id": branch.pk, "recorded": branch.recorded, "name": branch.name, "address": branch.address, "point": point(branch)}
+        "locations": [{"id": branch.pk, "priceCount": branch.price_count, "recorded": branch.price_count > 0, "name": branch.name, "address": branch.address, "point": point(branch)}
                       for branch in store.locations],
     }
 
@@ -100,7 +105,8 @@ def map_rows(code, term):
 
 def map_item(row):
     return {"id": row.pk, "store": row.canonical_business_id, "title": row.canonical_business.name,
-            "branch": row.name, "address": row.address, "recorded": row.recorded, "point": point(row)}
+            "branch": row.name, "address": row.address, "priceCount": row.price_count,
+            "recorded": row.price_count > 0, "point": point(row)}
 
 
 @never_cache
@@ -150,7 +156,7 @@ def discover(request):
     elif mode == "businesses":
         rows = rows.only("name")
     elif mode == "map" and request.GET.get("empty") == "1":
-        rows = rows.filter(recorded=False)
+        rows = rows.filter(price_count=0)
     if cursor is not None:
         rows = rows.filter(pk__lt=cursor)
     batch = list(rows[:limit + 1])
