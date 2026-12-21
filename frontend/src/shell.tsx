@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
 import { House, Compass, Plus, GraduationCap, UserRound, ArrowRight, Store, Grid2X2,
-  Bell, Tag, MapPin, type LucideIcon } from 'lucide-react'
+  BookOpen, Map, Bell, Tag, MapPin, type LucideIcon } from 'lucide-react'
 import './theme.css'
 import { PriceForm } from './PriceForm'
 import { ProductSearch } from './ProductSearch'
@@ -29,8 +29,8 @@ class RouteBoundary extends Component<{children:ReactNode}> {
 
 type Destination = 'home' | 'product_list' | 'business_list' | 'add_price' | 'add_business' |
   'login' | 'profile' | 'my_prices' | 'notifications' | 'v3_shell' | 'v3_discover'
-const { urls, signedIn, market, csrf, currency, preferred }: {
-  csrf: string; currency: string; preferred: boolean
+const { urls, signedIn, market, csrf, currency }: {
+  csrf: string; currency: string
   urls: Record<Destination, string>; signedIn: boolean; market: string
 } = JSON.parse(document.getElementById('wk-config')!.textContent!)
 const tabs = [
@@ -39,18 +39,9 @@ const tabs = [
 ] as const
 
 function Action({ icon: Icon, label, href }: { icon: LucideIcon; label: string; href: string }) {
-  return <a className="card flex min-h-16 items-center gap-3 p-4 font-semibold hover:bg-lilac" href={href}>
+  return <a className="card flex min-h-16 items-center gap-2 p-3 font-semibold hover:bg-lilac" href={href}>
     <Icon className="text-brand" aria-hidden />{label}<ArrowRight className="ml-auto" size={18} aria-hidden />
   </a>
-}
-
-function Preference() {
-  return <form method="post" action="preference/">
-    <input type="hidden" name="csrfmiddlewaretoken" value={csrf}/>
-    <button className="control w-full text-sm font-semibold text-brand" name="home" value={preferred?'classic':'v3'}>
-      {preferred?'Restore classic homepage':'Make V3 my homepage'}
-    </button>
-  </form>
 }
 
 function Home() {
@@ -60,13 +51,16 @@ function Home() {
       <h1 className="mb-6 text-4xl font-bold tracking-tight sm:text-5xl">Find better prices.</h1>
       <ProductSearch />
     </section>
+    <div className="grid grid-cols-2 gap-3">
+      <Action href="#/explore?mode=businesses&map=1" label="Map" icon={Map} />
+      <Action href="#/explore?mode=guides" label="Guides" icon={BookOpen} />
+    </div>
     <Install />
     <h2 className="mt-3 text-xl font-bold">Quick links</h2>
     <Action href="#/explore?mode=businesses" label="Find a business" icon={Store} />
     <Action href="#/post" label="Share a price" icon={Tag} />
     <Action href="#/earn" label="Practise marketing" icon={GraduationCap} />
     <Action href="#/tools" label="More tools and country" icon={Grid2X2} />
-    <Preference />
   </>
 }
 
@@ -74,8 +68,8 @@ function Profile() {
   return <>
     <h1 className="text-3xl font-bold">Profile</h1>
     <Install />
-    <Preference />
     <Action href="#/tools" label="More tools and country" icon={Grid2X2} />
+    {!signedIn && <Action href="/users/signup/" label="Create account" icon={Plus} />}
     {signedIn ? <>
       <Action href={urls.profile} label="My account" icon={UserRound} />
       <Action href={urls.my_prices} label="My prices" icon={Tag} />
@@ -87,7 +81,7 @@ function Profile() {
 function Shell() {
   if(offlineShell) return <main className="mx-auto grid max-w-xl grid-cols-1 gap-4 p-4">
     <p className="wordmark text-3xl font-bold">wikonomi</p>
-    <PriceForm csrf="" currency={lastMarket.currency || 'confirm online'} classic="" business="" />
+    <PriceForm csrf="" currency={lastMarket.currency || 'confirm online'} business="" />
   </main>
   return <OnlineShell />
 }
@@ -104,7 +98,7 @@ function OnlineShell() {
     <header className="flex items-center justify-between gap-2 py-5">
       <NavLink to="/" className="wordmark text-3xl font-bold">wikonomi</NavLink>
       <AlertBell />
-      <a className="py-3 text-sm font-bold text-brand" href={urls.home + "?classic=1"}>Classic site</a>
+
     </header>
     <main ref={main} tabIndex={-1} className="outline-none">
       <div key={pathname} className="page-enter grid grid-cols-1 gap-4">
@@ -115,7 +109,7 @@ function OnlineShell() {
           <Route path="/explore" element={<Discovery endpoint={urls.v3_discover} />} />
           <Route path="/store/:id" element={<Catalogue kind="store" />} />
           <Route path="/product/:id" element={<Catalogue kind="product" />} />
-          <Route path="/post" element={<PriceForm csrf={csrf} currency={currency} classic={urls.add_price} business={urls.add_business} />} />
+          <Route path="/post" element={<PriceForm csrf={csrf} currency={currency} business={urls.add_business} />} />
           <Route path="/earn" element={<Earn />} />
           <Route path="/notifications" element={<Inbox />} />
           <Route path="/tools" element={<ToolsPage csrf={csrf} market={market} />} />

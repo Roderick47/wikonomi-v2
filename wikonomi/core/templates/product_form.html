@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="wk-panel">
+  <h1>{% if editing %}Edit{% else %}Add{% endif %} product</h1>
+  <p>Use the name printed on the pack. Check the suggestions to avoid duplicates.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Save product</button>
+    <a href="/v3/#/post">Report a price</a>
+  </form>
+</section>
+{% endblock %}

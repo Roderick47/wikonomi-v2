@@ -1,10 +1,16 @@
 // WhiteNoise transparently negotiates these sidecars after collectstatic.
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
+import { cpSync, copyFileSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../wikonomi/core/static/v3/', import.meta.url))
 const manifest = JSON.parse(readFileSync(root+'manifest.json', 'utf8'))
+// Preserve the relative URLs used by Leaflet's default icons and server-side CSS.
+const leaflet = fileURLToPath(new URL('node_modules/leaflet/dist/', import.meta.url))
+cpSync(leaflet+'images',root+'leaflet/images',{recursive:true})
+for (const file of ['leaflet.css','leaflet.js']) copyFileSync(leaflet+file,root+'leaflet/'+file)
+const server = readFileSync(root+manifest['server.css'].file,'utf8')
+writeFileSync(root+'server.css',server.replaceAll('url(./','url(assets/'))
 const visited = new Set()
 const initial = new Set()
 function visit(key) {

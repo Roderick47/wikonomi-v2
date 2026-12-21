@@ -1,0 +1,38 @@
+body.bg-brand-canvas { margin:0; background:#f7f9fc; color:#162235; font-family:"Space Grotesk",system-ui,sans-serif; padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
+.wk-top,.wk-tabs { display:flex; align-items:center; font-weight:700; font-size:14px; color:#4b2798; }
+.wk-top { margin:auto; max-width:672px; gap:clamp(8px,3vw,24px); padding:20px 16px; }
+.wk-top a,.wk-tabs a { text-decoration:none; color:inherit; }
+.wk-top .wk-logo { margin-right:auto; font-size:clamp(22px,6vw,30px); letter-spacing:-.045em; background:linear-gradient(105deg,#17683f,#075b85 46%,#4b2798 85%); background-clip:text; color:transparent; }
+.wk-tabs { position:fixed; z-index:45; bottom:0; inset-inline:0; justify-content:center; background:white; border-top:1px solid #e2e8f0; padding:8px 0 calc(8px + env(safe-area-inset-bottom)); }
+.wk-tabs a { display:grid; place-items:center; gap:4px; padding:4px 0; width:min(20%,134px); font-size:12px; color:#516174; }
+.wk-tabs svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.wk-tabs a:nth-child(3) svg { color:white; background:#4b2798; border-radius:8px; }
+.wk-tabs a:hover { background:#f2ecfc; color:#4b2798; border-radius:12px; }
+.wk-panel,main :is(.bg-white.shadow,.bg-white.shadow-sm):has(form[method="post" i]) { background:white; border:1px solid #e2e8f0; border-radius:20px; box-shadow:0 2px 5px #16223506; }
+.wk-panel { max-width:640px; margin:auto; padding:clamp(16px,4vw,32px); }
+.wk-panel.wk-account { max-width:500px; }
+.wk-panel :is(h1,h2) { font-size:28px; font-weight:700; margin:0 0 12px; }
+.wk-panel form>div,.wk-branch p { margin:16px 0; }
+main form[method="post" i] :is(input:not([type]),input:is([type=text],[type=number],[type=email],[type=password],[type=url],[type=tel]),textarea,select) {
+ width:100%; max-width:100%; min-width:0; min-height:48px; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:12px; background:white; color:#162235; font:inherit; font-size:16px; padding:10px 12px;
+}
+main form :is(input,select,textarea):focus-visible { outline:3px solid #4b27983d; outline-offset:1px; }
+.wk-panel form>button[type=submit],main form[data-wk-validate] button[type=submit],#inventory-form button[type=submit],.wk-branch button {
+ background:#4b2798; color:white; font-weight:700; min-height:46px; border-radius:12px; padding:10px 16px;
+}
+.wk-panel a,.wk-branch summary { color:#4b2798; font-weight:bold; cursor:pointer; }
+.wk-panel .errorlist,.wk-branch .errorlist { color:#991b1b; }
+.wk-branch { background:#f7f9fc; border-radius:12px; padding:16px; }
+.wk-branch button { margin-top:12px; }
+body .wk-fab { bottom:calc(6rem + env(safe-area-inset-bottom,0px)); }
+body:has(#wk-edit-bar:not(.hidden)) .wk-fab { bottom:calc(11rem + env(safe-area-inset-bottom,0px)); }
+body #wk-edit-bar { bottom:calc(76px + env(safe-area-inset-bottom,0px)); }
+main .wk-panel input[type=file] { width:100%; max-width:100%; min-width:0; }
+main .wk-panel { overflow-wrap:anywhere; }
+main .wk-panel form>div>label { display:block; font-weight:600; margin-bottom:6px; }
+main .wk-panel form>button { margin:4px 10px 4px 0; }
+main:has(.wk-panel, [data-form-kind]) { padding-top:0; }
+main:has([data-form-kind])>div:first-child { margin-top:0; }
+.wk-top { font-size:14px; }
+.wk-top .wk-logo { font-size:28px; }
+@media(max-width:350px){ .wk-top { font-size:12px; } .wk-top .wk-logo { font-size:22px; } }

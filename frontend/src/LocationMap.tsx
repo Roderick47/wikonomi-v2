@@ -1,45 +1,92 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import type { Pin } from './Discovery'
+import { postLink, type Pin } from './Discovery'
 
-export default function LocationMap({pins, selected, select}: {
-  pins: Pin[]; selected?: Pin; select: (pin: Pin) => void
-}) {
-  const element = useRef<HTMLDivElement>(null)
-  const map = useRef<L.Map | null>(null)
-  const [failed, fail] = useState(false)
-  useEffect(() => {
-    const instance = L.map(element.current!, {scrollWheelZoom: false})
-    map.current = instance
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).on('tileerror', () => fail(true)).addTo(instance)
-    return () => { instance.remove(); map.current = null }
-  }, [])
-  useEffect(() => {
-    const instance = map.current!
-    const group = L.layerGroup().addTo(instance)
-    for (const pin of pins) {
-      L.circleMarker(pin.point, { radius: 9, color: 'white', fillColor: '#4b2798', fillOpacity: 1 })
-        .on('click', () => select(pin)).addTo(group)
+function details(pin:Pin) {
+  const box = document.createElement('div')
+  box.className='wk-popup'
+  const heading=document.createElement('strong')
+  heading.textContent=pin.title
+  box.append(heading)
+  const detail=document.createElement('span')
+  detail.textContent=[pin.branch,pin.address].filter(Boolean).join(' · ')
+  box.append(detail)
+  const link=document.createElement('a')
+  link.href=pin.url || '#/store/'+pin.store
+  link.textContent=pin.store?'View business →':'View price →'
+  box.append(link)
+  if(pin.store){
+    const record=document.createElement('a')
+    record.href=postLink(pin.title,pin.branch)
+    record.textContent=pin.recorded?'Record a price':'+ Record first price'
+    record.className='wk-record'
+    box.append(record)
+  }
+  return box
+}
+
+export default function LocationMap({pins,selected}:{pins:Pin[];selected?:Pin}) {
+  const element=useRef<HTMLDivElement>(null)
+  const [failed,fail]=useState(false)
+  useEffect(()=>{
+    const map=L.map(element.current!,{scrollWheelZoom:false,zoomControl:false})
+    L.control.zoom({position:'bottomright'}).addTo(map)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19
+    }).on('tileerror',()=>fail(true)).addTo(map)
+    if(selected) {
+      map.setView(selected.point,16)
+      element.current?.scrollIntoView({block:'center'})
+    } else map.fitBounds(pins.map(p=>p.point),{padding:[42,42],maxZoom:15})
+    const layer=L.layerGroup().addTo(map)
+    let expanded:Pin|undefined=selected
+    function draw(open?:Pin) {
+      layer.clearLayers()
+      const groups:{center:L.Point;rows:Pin[]}[]=[]
+      for(const pin of pins){
+        const center=map.latLngToLayerPoint(pin.point)
+        const group=groups.find(g=>g.center.distanceTo(center)<24)
+        if(group) group.rows.push(pin)
+        else groups.push({center,rows:[pin]})
+      }
+      for(const {center,rows} of groups){
+        const active=rows.some(p=>p.id===expanded?.id)
+        const spread=rows.length>1 && (active || (rows.length<=8 && map.getZoom()>=14))
+        const first=rows[0]
+        const visible=spread?rows:[first]
+        visible.forEach((pin,i)=>{
+          const cluster=!spread && rows.length>1
+          const ring=Math.floor((Math.sqrt(1+i)-1)/2)+1
+          const start=4*ring*(ring-1)
+          const angle=2*Math.PI*(i-start)/Math.min(8*ring,rows.length-start)-Math.PI/2
+          const pos=spread?map.layerPointToLatLng(center.add([36*ring*Math.cos(angle),36*ring*Math.sin(angle)])):pin.point
+          if(spread) L.polyline([first.point,pos],{interactive:false,color:'#624aa5',weight:1,opacity:0.6}).addTo(layer)
+          const label=cluster?rows.length+' locations. Expand':pin.title+' '+(pin.branch||'')
+          const empty=cluster?rows.every(p=>p.recorded===false):pin.recorded===false
+          const icon=L.divIcon({className:'wk-dot'+(empty?' wk-empty':'')+(spread?' wk-orbit':''),
+            iconSize:[26,26],html:'<span>'+(cluster?rows.length:'')+'</span>'})
+          const marker=L.marker(pos,{icon,title:label,riseOnHover:true,zIndexOffset:active?1000:0}).addTo(layer)
+          marker.getElement()?.setAttribute('aria-label',label)
+          if(cluster) marker.on('click',()=>{
+            expanded=first
+            map.panTo(first.point,{animate:false})
+            draw()
+          })
+          else {
+            marker.bindPopup(()=>details(pin),{maxWidth:215,offset:[0,-6],autoPanPadding:[20,22]})
+            if(pin.id===open?.id) marker.openPopup()
+          }
+        })
+      }
     }
-    instance.fitBounds(pins.map(pin => pin.point), {padding:[20,20], maxZoom:15})
-    return () => { group.remove() }
-  }, [pins, select])
-  useEffect(() => {
-    if (!selected) return
-    const link = document.createElement('a')
-    link.textContent = selected.title
-    link.href = selected.url
-    const instance = map.current!
-    instance.setView(selected.point, 16, {animate:false})
-    L.popup().setLatLng(selected.point).setContent(link).openOn(instance)
-    element.current?.scrollIntoView({block:'center'})
-  }, [selected, pins])
+    map.on('zoomend',()=>{expanded=undefined;draw()})
+    map.on('click',()=>{if(expanded){expanded=undefined;draw()}})
+    draw(selected)
+    return ()=>{map.remove()}
+  },[pins,selected])
   return <>
-    <div ref={element} aria-label="Result locations" className="isolate h-72 rounded-2xl" />
+    <div ref={element} aria-label="Result locations" className="wk-map isolate h-80 rounded-xl" />
     {failed && <p role="status">Some map tiles could not load. You can still use the list.</p>}
   </>
 }

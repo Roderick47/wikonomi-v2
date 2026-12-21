@@ -28,6 +28,7 @@
             
             <form method="post" enctype="multipart/form-data" class="space-y-6" data-wk-validate data-form-kind="business">
                 {% csrf_token %}
+                {% include 'includes/branch_fields.html' %}
                 
                 <div>
                     <label for="id_name" class="block text-sm font-medium text-gray-700 mb-2">

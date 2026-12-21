@@ -1,50 +1,35 @@
-"""Keep search, SEO, classic deep links and explicit user preference intact."""
+from urllib.parse import urlencode
 
 from django.conf import settings
-from django.http import HttpResponseBadRequest, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST, require_safe
-from django.views.decorators.vary import vary_on_cookie
+from django.views.decorators.http import require_safe
 
 from .markets import country_options
 
-COOKIE = "wk_home"
-
-
-@vary_on_cookie
-def home(request):
-    if (request.method in ("GET", "HEAD") and not request.GET
-            and request.COOKIES.get(COOKIE) == "v3"):
-        response = redirect("v3_shell")
-        response["Cache-Control"] = "private, no-store"
-        return response
-    from .views import home as classic
-    return classic(request)
-
 
 @never_cache
-@require_POST
-def preference(request):
-    choice = request.POST.get("home")
-    if choice == "classic":
-        response = redirect("home")
-        response.delete_cookie(COOKIE, samesite="Lax")
-    elif choice == "v3":
-        response = redirect("v3_shell")
-        response.set_cookie(COOKIE, "v3", max_age=31536000, secure=request.is_secure(),
-                            httponly=True, samesite="Lax")
-    else:
-        return HttpResponseBadRequest("Unknown homepage")
-    return response
+@require_safe
+def home(request):
+    # Source-only installations can serve the server-rendered feed before the first build.
+    if not (settings.BASE_DIR / "core/static/v3/manifest.json").is_file():
+        from .views import home as feed
+        return feed(request)
+    target = reverse("v3_shell")
+    query = request.GET.get("q", "").strip()[:120]
+    mode = request.GET.get("mode")
+    if query or mode in ("businesses", "prices", "guides"):
+        target += "#/explore?" + urlencode({"q": query, "mode": mode or "all"})
+    return redirect(target)
 
 
 @never_cache
 @require_safe
 def tools(request):
     links = {"Guides": reverse("guides:list"), "Transport": reverse("transport_index:index"),
-             "Prices and maps": reverse("home") + "?classic=1", "Help": reverse("how_to_use")}
+             "Prices and maps": reverse("v3_shell") + "#/explore?map=1", "Help": reverse("how_to_use")}
     if getattr(settings, "PROMOTIONS_ENABLED", False) or request.user.is_staff:
         links["Specials"] = reverse("promotions:list")
     if request.user.is_authenticated:

@@ -1,97 +1,135 @@
 import { ProductSearch } from './ProductSearch'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { MapPin } from 'lucide-react'
+import { MapPin, Map, BookOpen, Store, Tag } from 'lucide-react'
 
 const LocationMap = lazy(() => import('./LocationMap'))
 type Point = [number, number]
 type Item = { id: number; title: string; url: string } & (
   { price: string; productId: number; businessId: number | null; point: Point | null; detail: string; date: string; stale: boolean } |
-  { locations: { name: string; address: string | null; point: Point | null }[] }
+  { summary: string; detail: string } |
+  { recorded:boolean; locations: { id:number; recorded:boolean; name: string; address: string | null; point: Point | null }[] }
 )
-type Page = { items: Item[]; next: number | null }
-export type Pin = { id: number; title: string; point: Point; url: string }
+export type Pin = { id:number; point:Point; title:string; store?:number; branch?:string; address?:string; recorded?:boolean; url?:string }
+export const postLink = (store:string, branch='') => '#/post?' + new URLSearchParams({store,branch})
+const sections = {prices:Tag, businesses:Store, guides:BookOpen}
 
-function detailLink(item: Item) {
-  return 'price' in item ? '#/product/' + item.productId : '#/store/' + item.id
+function usePage<T>(url:string) {
+  const [data,set] = useState<{items:T[]; next:number|null}>({items:[],next:null})
+  const [request,load] = useState({url})
+  const [status,update] = useState('busy')
+  useEffect(()=>{
+    const controller = new AbortController()
+    update('busy')
+    fetch(request.url,{signal:controller.signal}).then(r=>{
+      if (!r.ok) throw Error()
+      return r.json()
+    }).then(page=>{
+      if(controller.signal.aborted) return
+      set(prev=>({items:prev.items.concat(page.items),next:page.next}))
+      update('ready')
+    }).catch(()=>{if(!controller.signal.aborted) update('error')})
+    return ()=>controller.abort()
+  },[request])
+  const more = status==='busy' ? <p role="status">Loading…</p> : status==='error' ?
+    <button className="control" onClick={()=>load({...request})}>Could not load · Retry</button> : data.next ?
+    <button className="control text-brand" onClick={()=>load({url:url+'&cursor='+data.next})}>Load more</button> : null
+  return {items:data.items,more}
 }
 
-function pinsFor(item: Item): Pin[] {
-  const locations = 'price' in item ? [{ name: item.price, point: item.point }] : item.locations
-  return locations.flatMap(({ name, point }) => point ? [{
-    id: item.id, point, title: item.title + ' · ' + name, url: detailLink(item),
-  }] : [])
-}
-
-export function Discovery({ endpoint }: { endpoint: string }) {
+export function Discovery({endpoint}:{endpoint:string}) {
   const [params, change] = useSearchParams()
-  const mode = params.get('mode') === 'businesses' ? 'businesses' : 'prices'
-  const q = params.get('q') ?? ''
-  const url = endpoint + '?' + new URLSearchParams({ mode, q })
+  const q = params.get('q') || ''
+  const mode = Object.keys(sections).find(k=>k===params.get('mode')) || 'all'
+  const show = mode!=='guides' && params.get('map')==='1'
+  const empty = params.get('empty')==='1'
+  const [selected,select] = useState<Pin & {query:string; mode:string}>()
+  const search = (value:string,map=show,onlyEmpty=false)=>{
+    select(undefined)
+    change({mode:value,q,...(map && value!=='guides'?{map:'1'}:{}),...(onlyEmpty?{empty:'1'}:{})})
+  }
+  const mapURL = endpoint+'?'+new URLSearchParams({mode:mode==='prices'?'prices':'map',q,empty:empty?'1':'0'})
   return <>
-    <h1 className="text-3xl font-bold">Explore</h1>
-    <div className="grid grid-cols-2 gap-2">
-      {['prices', 'businesses'].map(value => <button key={value} aria-pressed={mode === value}
-        className="control font-bold capitalize aria-pressed:bg-brand aria-pressed:text-white"
-        onClick={() => change({mode: value, q})}>{value}</button>)}
+    <div className="flex items-center justify-between">
+      <h1 className="text-3xl font-bold">{mode==='guides'?'Guides':'Explore'}</h1>
+      {mode!=='guides' && <button className="control flex items-center gap-2 font-bold text-brand" aria-expanded={show}
+        onClick={()=>search(mode,!show)}><Map size={18}/>{show?'Hide map':'Show map'}</button>}
     </div>
-    <ProductSearch mode={mode} query={q} />
-    <Results key={url} url={url} />
+    <ProductSearch mode={mode} query={q} map={show}/>
+    <div className="flex gap-1 rounded-2xl bg-slate-200/60 p-1">
+      {['all',...Object.keys(sections)].map(value=><button key={value} aria-pressed={mode===value}
+        className="min-h-11 grow rounded-xl px-1 text-sm font-bold capitalize aria-pressed:bg-brand aria-pressed:text-white"
+        onClick={()=>search(value)}>{value}</button>)}
+    </div>
+    {show && <>
+      {mode!=='prices' && <label className="flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" className="size-5 accent-brand" checked={empty} onChange={()=>search(mode,true,!empty)}/>
+        Map only branches needing a first price
+      </label>}
+      <MapResults key={mapURL} url={mapURL} prices={mode==='prices'} selected={selected?.query===q && selected.mode===mode?selected:undefined}/>
+    </>}
+    {Object.entries(sections).map(([kind,Icon])=>{
+      if(mode!=='all' && mode!==kind) return null
+      const url = endpoint+'?'+new URLSearchParams({mode:kind,q})
+      return <section key={url+mode} className="grid grid-cols-1 gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xl font-bold capitalize"><Icon size={20}/>{kind}</h2>
+          {mode==='all' ? <button className="py-2 font-bold text-brand" onClick={()=>search(kind)}>See all →</button> :
+            kind==='guides' ? <a className="text-brand font-bold" href="/guides/new/">+ Add guide</a> :
+            kind==='businesses' ? <a className="text-brand font-bold" href="/add-business/">+ Add business</a> : null}
+        </div>
+        <Results url={url} preview={mode==='all'} locate={pin=>{
+          change({mode:kind,q,map:'1'})
+          select({...pin,query:q,mode:kind})
+        }}/>
+      </section>
+    })}
   </>
 }
 
-function Results({ url }: { url: string }) {
-  const [data, setData] = useState<Page>({ items: [], next: null })
-  const [request, load] = useState({ url })
-  const [status, setStatus] = useState<'busy' | 'ready' | 'error'>('busy')
-  const [show, toggle] = useState(false)
-  const [selected, select] = useState<Pin>()
-  const pins = useMemo(() => data.items.flatMap(pinsFor), [data])
-  useEffect(() => {
-    const controller = new AbortController()
-    setStatus('busy')
-    async function fetchPage() {
-      try {
-        const response = await fetch(request.url, {signal: controller.signal})
-        if (!response.ok) throw Error()
-        const page: Page = await response.json()
-        if (controller.signal.aborted) return
-        setData(prev => ({ items: prev.items.concat(page.items), next: page.next }))
-        setStatus('ready')
-      } catch {
-        if (!controller.signal.aborted) setStatus('error')
-      }
-    }
-    fetchPage()
-    return () => controller.abort()
-  }, [request])
+function MapResults({url,prices,selected}:{url:string; prices:boolean; selected?:Pin}) {
+  const {items,more} = usePage<Pin & {price?:string;detail?:string}>(url)
+  const pins = useMemo(()=>{
+    const rows = items.filter(row=>row.point).map(row=>prices?{...row,title:row.title+' · '+row.price,address:row.detail}:row)
+    if(selected && !rows.some(row=>row.id===selected.id)) rows.push(selected)
+    return rows
+  },[items,prices,selected])
+  return <div className="card grid gap-2 p-2 text-sm">
+    {pins.length>0 ? <Suspense fallback={<p>Loading map…</p>}><LocationMap pins={pins} selected={selected}/></Suspense> :
+      !more && <p className="p-2">No mapped locations for this search.</p>}
+    <div className="flex flex-wrap items-center gap-3 px-2 py-1 text-muted">
+      <span>● {pins.length} mapped {prices?'prices':'branches'}</span>
+      {!prices && <span className="text-positive">● Needs a first price</span>}
+    </div>
+    {more}
+  </div>
+}
+
+function Results({url,preview,locate}:{url:string; preview:boolean; locate:(pin:Pin)=>void}) {
+  const {items,more} = usePage<Item>(url)
   return <>
-    {data.items.length > 0 && <>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span>{data.items.length} result{data.items.length !== 1 && 's'} · {pins.length} map location{pins.length !== 1 && 's'}</span>
-        {!!pins.length && <button className="control font-bold text-brand" aria-expanded={show}
-          onClick={() => toggle(!show)}>{show ? 'Hide map' : 'Show map'}</button>}
-      </div>
-      {show && <Suspense fallback={<p>Loading map…</p>}>
-        <LocationMap pins={pins} selected={selected} select={select} />
-      </Suspense>}
-      <ul className="grid grid-cols-1 gap-3">
-        {data.items.map(item => <li key={item.id} className="card p-4 [overflow-wrap:anywhere]">
-          <a className="block font-bold text-brand hover:underline" href={detailLink(item)}>{item.title}</a>
-          {'price' in item ? <>
-            <a href={item.url} className="inline-block py-1 text-xl font-bold tabular-nums hover:underline">{item.price} <span className="text-sm text-brand">View report →</span></a>
-            {item.businessId ? <a className="block text-brand" href={'#/store/' + item.businessId}>{item.detail}</a> : <p>{item.detail}</p>}
-            <p className="text-sm text-muted">Reported {new Date(item.date).toLocaleDateString('en-GB')}
-              {item.stale && ' · Check current price'}</p>
-          </> : item.locations.map((loc,i) => <p key={i}>{[loc.name,loc.address].filter(Boolean).join(' · ')}</p>)}
-          {pinsFor(item).map((pin,i) => <button key={i} className="flex min-h-11 items-center gap-1 text-left text-sm font-bold text-brand"
-            onClick={() => { toggle(true); select(pin) }}><MapPin size={16} />Locate{!('price' in item) && ' ' + item.locations.filter(l => l.point)[i].name}</button>)}
-        </li>)}
-      </ul>
-    </>}
-    {status === 'busy' && <p role="status" className="card p-5 motion-safe:animate-pulse">Finding results…</p>}
-    {status === 'error' && <button className="control" onClick={() => load({...request})}>Search failed · Retry</button>}
-    {status === 'ready' && !data.items.length && <p role="status">No matches. Try a shorter search or clear the search field and submit again.</p>}
-    {status === 'ready' && data.next && <button className="control" onClick={() => load({url: url + '&cursor=' + data.next})}>Load more</button>}
+    {!items.length && !more && <p className="text-muted">No matches here.</p>}
+    {items.slice(0,preview?3:undefined).map(item=><article key={item.id} className="card grid gap-1 p-4 [overflow-wrap:anywhere]">
+      {'summary' in item ? <>
+        <a className="font-bold text-brand" href={item.url}>{item.title}</a>
+        <p className="text-sm text-muted">{item.detail}</p>
+        <p className="line-clamp-3">{item.summary}</p>
+      </> : 'price' in item ? <>
+        <a className="font-bold text-brand" href={'#/product/'+item.productId}>{item.title}</a>
+        <a href={item.url} className="text-xl font-bold tabular-nums">{item.price} <span className="text-sm text-brand">View report →</span></a>
+        {item.businessId?<a href={'#/store/'+item.businessId}>{item.detail}</a>:item.detail}
+        <p className="text-sm text-muted">Reported {new Date(item.date).toLocaleDateString('en-GB')}{item.stale && ' · Check current price'}</p>
+        {item.point && <button className="py-2 text-left text-brand" onClick={()=>locate({...item,point:item.point!,title:item.title+' · '+item.price,address:item.detail})}>Locate price</button>}
+      </> : <>
+        <a className="font-bold text-brand" href={'#/store/'+item.id}>{item.title}</a>
+        {!item.recorded && <a className="text-positive font-semibold" href={postLink(item.title,item.locations.length===1?item.locations[0].name:'')}>Record the first price →</a>}
+        {item.locations.map(loc=><div key={loc.id} className="flex items-center justify-between gap-2 text-sm">
+          <span>{[loc.name,loc.address].filter(Boolean).join(' · ')}</span>
+          {loc.point && <button className="flex min-h-11 items-center gap-1 font-bold text-brand"
+            onClick={()=>locate({...loc,point:loc.point!,store:item.id,title:item.title,branch:loc.name,address:loc.address||''})}><MapPin size={16}/>Locate</button>}
+        </div>)}
+      </>}
+    </article>)}
+    {(!preview || !items.length) && more}
   </>
 }

@@ -641,9 +641,15 @@ class BusinessMatcher:
         """
         normalized_input = BusinessAlias.normalize_text(business_name)
         
-        # First try exact branch match
+        # An explicit store name outranks a substring in another store's branch.
+        exact = Business.objects.filter(name__iexact=business_name, country_code=country_code).first()
+        if exact:
+            main = exact.branches.filter(is_main_branch=True, country_code=country_code, is_active=True).first()
+            return exact, main, 1.0
+
+        # Try a branch match
         branch_match = BusinessBranch.objects.filter(
-            name__icontains=business_name,
+            name__icontains=business_name, is_active=True,
             country_code=country_code,
         ).select_related('canonical_business').first()
         
@@ -720,9 +726,10 @@ class BusinessMatcher:
         if business and similarity >= 0.8:
             # If we have location info and it's different from main branch, create new branch
             if location and location.strip():
-                existing_branch = BusinessBranch.objects.filter(
-                    canonical_business=business,
-                    country_code=country_code,
+                candidates = BusinessBranch.objects.filter(
+                    canonical_business=business, country_code=country_code, is_active=True
+                )
+                existing_branch = candidates.filter(name__iexact=location).first() or candidates.filter(
                     name__icontains=location
                 ).first()
                 

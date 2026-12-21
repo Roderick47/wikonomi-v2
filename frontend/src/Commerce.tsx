@@ -7,6 +7,7 @@ type Report = {
   detail: string; image: string | null; price: string; date: string; stale: boolean; url: string
 }
 type Listing = {
+  editUrl?: string
   availability?: string
   title: string; description: string; image: string | null; url: string; more: boolean
   locations: { name: string; address: string | null }[]; items: Report[]
@@ -59,6 +60,7 @@ export function Catalogue({kind}: {kind: 'store' | 'product'}) {
         {data.locations.map((l,i) => <p key={i}>{[l.name,l.address].filter(Boolean).join(' · ')}</p>)}
       </details>}
       <a className={primary} href={store ? post('', data.title) : post(data.title)}>Report a price</a>
+      {data.editUrl && <a className="control py-3 text-center text-brand" href={data.editUrl}>Edit {store?'business':'product'}</a>}
       <a className="text-center text-sm text-brand underline" href={data.url}>Open public page</a>
     </section>
     <Promote key={url} kind={kind} availability={data.availability} id={id!} onLink={link=>setPromo({url,link})} />

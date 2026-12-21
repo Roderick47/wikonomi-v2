@@ -11,6 +11,12 @@ class CustomUserCreationForm(UserCreationForm):
         model = User
         fields = ("username", "first_name", "last_name", "email", "password1", "password2")
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, token in {"username": "username", "first_name": "given-name", "last_name": "family-name",
+                            "email": "email", "password1": "new-password", "password2": "new-password"}.items():
+            self.fields[name].widget.attrs["autocomplete"] = token
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.email = self.cleaned_data["email"]
